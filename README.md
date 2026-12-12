@@ -5,7 +5,7 @@ La curiosidad tiene otra dimensión. Plataforma educativa interactiva en 3D desa
 ## Desarrollo local
 
 ```sh
-npm ci
+npm install
 npm run dev
 npm run lint
 npx vitest run
@@ -31,3 +31,5 @@ La rama `development` contiene la integración; `main` se reserva para versiones
 ## Pendientes
 
 Validación visual en navegadores reales, anatomía de referencia, modelo GLB, simulador fotográfico, trazado de luz, imagen Open Graph rasterizada y accesibilidad avanzada.
+
+Se recomienda versionar package-lock.json generado por npm install para instalaciones reproducibles.

@@ -1,32 +1,33 @@
-# React + TypeScript + Vite
+# IntraUX
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+La curiosidad tiene otra dimensión. Plataforma educativa interactiva en 3D desarrollada por YeferTech.
 
-Currently, two official plugins are available:
+## Desarrollo local
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm ci
+npm run dev
+npm run lint
+npx vitest run
+npm run build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Primera experiencia: cámara fotográfica
+
+Prototipo procedural de una cámara sin espejo genérica, con 11 grupos seleccionables, separación progresiva, órbita, zoom, aislamiento y control de apertura. El cálculo de luz relativa emplea la relación ideal inversa al cuadrado del número f. No representa un dispositivo comercial ni una simulación óptica completa. El iris es una aproximación visual y aún no existen captura fotográfica, animación de obturación ni trazado físico de rayos.
+
+## Arquitectura
+
+- `src/engine/assembly`: transformación reutilizable de piezas y selección.
+- `src/engine/rendering`: escena, iluminación y navegación.
+- `src/experiences/camera`: manifiesto, geometría, interfaz y matemática de óptica.
+- `public/branding`: identidad vectorial.
+- `docs`: decisiones y evolución técnica.
+
+Las geometrías se crean con Three.js y React Three Fiber. No requieren Blender, HDRI remotos ni modelos externos para ejecutar esta versión. En fases posteriores se reemplazarán o complementarán con GLB optimizados y modelos validados técnicamente.
+
+La rama `development` contiene la integración; `main` se reserva para versiones estables. Netlify puede publicar `dist` usando `npm run build`; las rutas SPA se resuelven mediante `public/_redirects`.
+
+## Pendientes
+
+Validación visual en navegadores reales, anatomía de referencia, modelo GLB, simulador fotográfico, trazado de luz, imagen Open Graph rasterizada y accesibilidad avanzada.

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ArrowUpRight, ArrowRight, Pause, Play, RotateCcw } from 'lucide-react'
+import { ArrowUpRight, ArrowRight, Pause, Play, RotateCcw, X } from 'lucide-react'
 import { Scene } from './engine/rendering/Scene'
 import { CameraModel } from './experiences/camera/CameraModel'
 import { CameraLab } from './experiences/camera/CameraLab'
@@ -40,6 +40,7 @@ function Home() {
         <div className="edition-number" aria-hidden="true">01<span>/</span></div>
       </div>
       <div className="gallery-stage">
+        <div className="stage-visual">
         <div className="stage-paper" aria-hidden="true"/>
         <div className="stage-corner top-left"><Registration/></div><div className="stage-corner top-right"><Registration/></div>
         <div className="stage-corner bottom-left"><Registration/></div><div className="stage-corner bottom-right"><Registration/></div>
@@ -52,8 +53,14 @@ function Home() {
         </div>
         <div className="stage-state"><span className="status-led"/><AnimatePresence mode="wait"><motion.span key={exploded?'inside':'outside'} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} exit={reduced?undefined:{opacity:0}}>{exploded?'Vista de despiece':'Vista exterior'}</motion.span></AnimatePresence></div>
         <div className="stage-count"><strong>{String(cameraParts.length).padStart(2,'0')}</strong><span>grupos<br/>funcionales</span></div>
-        <AnimatePresence>{detail&&<motion.div className="specimen-note" initial={reduced?false:{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={reduced?undefined:{opacity:0}}><span>{detail.system}</span><strong>{detail.name}</strong><p>{detail.description}</p></motion.div>}</AnimatePresence>
         <div className="stage-hint">Arrastra para girar · rueda o pellizca para acercar</div>
+        </div>
+        <div className="specimen-annotation" aria-live="polite">
+          <AnimatePresence mode="wait">{detail&&<motion.div key={detail.id} className="specimen-note" initial={reduced?false:{opacity:0,y:7}} animate={{opacity:1,y:0}} exit={reduced?undefined:{opacity:0,y:4}} transition={{duration:0.2}}>
+            <div className="specimen-note-meta"><span className="specimen-note-number">{String(cameraParts.indexOf(detail)+1).padStart(2,'0')}</span><span>{detail.system}</span><button type="button" aria-label="Cerrar información del componente" onClick={()=>setSelected(null)}><X size={17}/></button></div>
+            <strong>{detail.name}</strong><p>{detail.description}</p>
+          </motion.div>}</AnimatePresence>
+        </div>
       </div>
       <div className="gallery-console">
         <div className="gallery-toggle" aria-label="Estado del modelo">
@@ -70,7 +77,12 @@ function Home() {
     </section>
     <section className="collection-index" id="catalogue">
       <div className="collection-heading"><h2>Archivo de objetos<span>.</span></h2><span>Vol. 01 / Colección abierta</span></div>
-      <Link className="index-entry" to="/experience/camera"><span className="entry-number">01</span><img src="/branding/camera-diagram.svg" alt=""/><div><h3>Cámara fotográfica</h3><p>Óptica, electrónica y captura de imágenes.</p></div><span className="entry-type">11 componentes<br/>3 modos de estudio</span><ArrowRight size={27}/></Link>
+      <Link className="index-entry" to="/experience/camera">
+        <span className="entry-number">01</span>
+        <div className="entry-art" aria-hidden="true"><img src="/branding/camera-specimen.svg" alt="" width="640" height="360" loading="lazy" decoding="async"/></div>
+        <div className="entry-copy"><h3>Cámara fotográfica</h3><p>Óptica, electrónica y captura de imágenes.</p></div>
+        <span className="entry-type">{cameraParts.length} componentes<br/>3 modos de estudio</span><ArrowRight size={27}/>
+      </Link>
       <div className="collection-note"><Registration/><p>Un archivo en construcción. Cada objeto es una invitación a investigar su interior.</p></div>
     </section>
   </main>

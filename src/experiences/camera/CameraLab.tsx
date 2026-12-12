@@ -39,7 +39,7 @@ export function CameraLab({brand}: {brand: ReactNode}) {
   }
   const light=relativeLight(fNumber)
   return <main className="lab">
-    <header className="lab-nav">{brand}<div className="lab-title"><span>EXPERIENCIA 001</span><strong>La cámara fotográfica</strong></div><Link to="/" className="back-link"><ArrowLeft size={17}/> <span>Catálogo</span></Link></header>
+    <header className="lab-nav">{brand}<div className="lab-title"><span>EXPERIENCIA 001</span><strong>La cámara fotográfica</strong></div><Link to="/" className="back-link" aria-label="Volver al catálogo"><ArrowLeft size={17}/> <span>Catálogo</span></Link></header>
     <div className="lab-grid">
       <aside className="parts-panel">
         <div className="panel-heading"><h2>Bandeja de piezas <small> / {cameraParts.length}</small></h2><span className="tray-hint">Selecciona una pieza para examinarla</span></div>

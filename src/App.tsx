@@ -35,7 +35,7 @@ function Home() {
         <motion.div initial={reduced?false:{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{duration:.55}}>
           <span className="specimen-code">Objeto nº 01 <span> / </span> Tecnología</span>
           <h1>La cámara<span>.</span></h1>
-          <p>Un instante, once sistemas trabajando juntos. Descubre qué ocurre detrás del objetivo.</p>
+          <p>Un instante, once grupos de piezas trabajando juntos. Descubre qué ocurre detrás del objetivo.</p>
         </motion.div>
         <div className="edition-number" aria-hidden="true">01<span>/</span></div>
       </div>
@@ -53,7 +53,7 @@ function Home() {
         <div className="stage-state"><span className="status-led"/><AnimatePresence mode="wait"><motion.span key={exploded?'inside':'outside'} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} exit={reduced?undefined:{opacity:0}}>{exploded?'Vista de despiece':'Vista exterior'}</motion.span></AnimatePresence></div>
         <div className="stage-count"><strong>{String(cameraParts.length).padStart(2,'0')}</strong><span>grupos<br/>funcionales</span></div>
         <AnimatePresence>{detail&&<motion.div className="specimen-note" initial={reduced?false:{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={reduced?undefined:{opacity:0}}><span>{detail.system}</span><strong>{detail.name}</strong><p>{detail.description}</p></motion.div>}</AnimatePresence>
-        <div className="stage-hint">Arrastra para observar · rueda para acercar</div>
+        <div className="stage-hint">Arrastra para girar · rueda o pellizca para acercar</div>
       </div>
       <div className="gallery-console">
         <div className="gallery-toggle" aria-label="Estado del modelo">

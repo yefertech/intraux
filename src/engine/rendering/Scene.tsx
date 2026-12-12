@@ -19,8 +19,8 @@ function Framing({progress, isolated, presentation}: {progress: number; isolated
     if (!(camera instanceof PerspectiveCamera)) return
     const spread=isolated?0:MathUtils.clamp(progress,0,1)
     const aspect=Math.max(0.25,size.width/Math.max(size.height,1))
-    const width=isolated?3.5:5.0+spread*4.0
-    const height=isolated?2.8:3.25+spread*2.2
+    const width=isolated?3.1:4.7+spread*4.6
+    const height=isolated?2.6:2.75+spread*2.65
     const visible=Math.max(height,width/aspect)*(presentation?1:1.12)
     const target= MathUtils.clamp(MathUtils.radToDeg(2*Math.atan(visible/(2*9.1))),17,75)
     const next=MathUtils.damp(camera.fov,target,6,dt)
@@ -39,7 +39,7 @@ interface Props {
 }
 export function Scene({children,autoRotate=false,resetKey=0,onMiss,progress=0,isolated=false,presentation=false}: Props) {
   return <SceneBoundary>
-    <Canvas key={resetKey} dpr={[1,1.75]} camera={{position:[6.6,3.3,5.9],fov:32,near:0.05,far:80}}
+    <Canvas key={resetKey} dpr={[1,1.75]} camera={{position:[4.6,2.2,7.9],fov:25,near:0.05,far:80}}
       gl={{antialias:true,alpha:true}} onPointerMissed={onMiss}
       fallback={<div className="scene-error">Este navegador no admite WebGL.</div>}>
       <Framing progress={progress} isolated={isolated} presentation={presentation}/>
@@ -58,7 +58,7 @@ export function Scene({children,autoRotate=false,resetKey=0,onMiss,progress=0,is
         {children}
         {!isolated&&<ContactShadows position={[0,-1.28,0]} opacity={presentation?0.32:0.2} scale={13} blur={2.8} far={5} resolution={256}/>}
       </Suspense>
-      <OrbitControls makeDefault enableDamping dampingFactor={0.09} minDistance={2.7} maxDistance={25} target={[0,0,0.3]}
+      <OrbitControls makeDefault enableDamping dampingFactor={0.09} minDistance={2.7} maxDistance={25} target={[0,0.12,0.3]}
         autoRotate={autoRotate} autoRotateSpeed={0.7} enablePan={!presentation}/>
     </Canvas>
   </SceneBoundary>

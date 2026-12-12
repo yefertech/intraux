@@ -38,7 +38,7 @@ export function AssemblyPart({ id, base, offset, progress, selected, onSelect, c
       MathUtils.damp(ref.current.position.z, z, 7, dt),
     )
   })
-  return <group ref={ref} position={assemblyPosition(base, offset, progress)}
+  return <group ref={ref} position={base}
     onClick={onSelect ? event => { event.stopPropagation(); onSelect(id) } : undefined}>
     {children}
   </group>

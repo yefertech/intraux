@@ -1,7 +1,8 @@
 import { Component, Suspense } from 'react'
 import type { ReactNode } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, ContactShadows, Environment, Lightformer } from '@react-three/drei'
+import { MathUtils, PerspectiveCamera } from 'three'
 
 class SceneBoundary extends Component<{children: ReactNode}, {failed: boolean}> {
   state = {failed: false}
@@ -11,31 +12,54 @@ class SceneBoundary extends Component<{children: ReactNode}, {failed: boolean}> 
   }
 }
 
+// Change the lens field of view, not the orbit distance, so manual zoom remains intact.
+function Framing({progress, isolated, presentation}: {progress: number; isolated: boolean; presentation: boolean}) {
+  const {camera,size}=useThree()
+  useFrame((_,dt)=>{
+    if (!(camera instanceof PerspectiveCamera)) return
+    const spread=isolated?0:MathUtils.clamp(progress,0,1)
+    const aspect=Math.max(0.25,size.width/Math.max(size.height,1))
+    const width=isolated?3.5:5.0+spread*4.0
+    const height=isolated?2.8:3.25+spread*2.2
+    const visible=Math.max(height,width/aspect)*(presentation?1:1.12)
+    const target= MathUtils.clamp(MathUtils.radToDeg(2*Math.atan(visible/(2*9.1))),17,75)
+    const next=MathUtils.damp(camera.fov,target,6,dt)
+    if(Math.abs(next-camera.fov)>0.001){camera.fov=next;camera.updateProjectionMatrix()}
+  })
+  return null
+}
 interface Props {
   children: ReactNode
   autoRotate?: boolean
   resetKey?: number
   onMiss?: () => void
+  progress?: number
+  isolated?: boolean
+  presentation?: boolean
 }
-export function Scene({children,autoRotate=false,resetKey=0,onMiss}: Props) {
+export function Scene({children,autoRotate=false,resetKey=0,onMiss,progress=0,isolated=false,presentation=false}: Props) {
   return <SceneBoundary>
-    <Canvas key={resetKey} dpr={[1,1.6]} camera={{position:[7.6,4.7,10.3],fov:39,near:0.1,far:70}}
+    <Canvas key={resetKey} dpr={[1,1.75]} camera={{position:[6.6,3.3,5.9],fov:32,near:0.05,far:80}}
       gl={{antialias:true,alpha:true}} onPointerMissed={onMiss}
       fallback={<div className="scene-error">Este navegador no admite WebGL.</div>}>
-      <ambientLight intensity={0.72}/>
-      <directionalLight position={[4,7,5]} intensity={2.1} color="#fff4df"/>
-      <directionalLight position={[-5,1,-3]} intensity={1.6} color="#b8d8d6"/>
+      <Framing progress={progress} isolated={isolated} presentation={presentation}/>
+      <ambientLight intensity={1.0}/>
+      <hemisphereLight args={['#f6f3e9','#827c70',1.1]}/>
+      <directionalLight position={[3,6,6]} intensity={3.1} color="#fff8e9"/>
+      <directionalLight position={[-5,2,3]} intensity={2.1} color="#e0ebf4"/>
+      <directionalLight position={[1,4,-5]} intensity={3.3} color="#ffffff"/>
       <Suspense fallback={null}>
-        <Environment resolution={128}>
-          <Lightformer form="rect" intensity={2} color="#ffffff" scale={[8,3,1]} position={[0,6,3]} rotation={[Math.PI/2,0,0]}/>
-          <Lightformer form="rect" intensity={3} color="#b5d8dd" scale={[3,7,1]} position={[-5,1,0]} rotation={[0,Math.PI/2,0]}/>
-          <Lightformer form="rect" intensity={1.5} color="#dfe7d1" scale={[5,3,1]} position={[4,0,-4]} rotation={[0,-Math.PI/3,0]}/>
+        <Environment resolution={256}>
+          <Lightformer form="rect" intensity={3} color="#ffffff" scale={[8,4,1]} position={[0,6,3]} rotation={[Math.PI/2,0,0]}/>
+          <Lightformer form="rect" intensity={4} color="#d4e5f0" scale={[3,7,1]} position={[-5,1,0]} rotation={[0,Math.PI/2,0]}/>
+          <Lightformer form="rect" intensity={3} color="#ffffff" scale={[5,3,1]} position={[4,0,-4]} rotation={[0,-Math.PI/3,0]}/>
+          <Lightformer form="rect" intensity={1.4} color="#f4eee0" scale={[3,4,1]} position={[1,0,5]}/>
         </Environment>
         {children}
-        <ContactShadows position={[0,-1.35,0]} opacity={0.27} scale={12} blur={2.5} far={4} resolution={256}/>
+        {!isolated&&<ContactShadows position={[0,-1.28,0]} opacity={presentation?0.32:0.2} scale={13} blur={2.8} far={5} resolution={256}/>}
       </Suspense>
-      <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={3.5} maxDistance={22} target={[0,0,0.5]}
-        autoRotate={autoRotate} autoRotateSpeed={0.65}/>
+      <OrbitControls makeDefault enableDamping dampingFactor={0.09} minDistance={2.7} maxDistance={25} target={[0,0,0.3]}
+        autoRotate={autoRotate} autoRotateSpeed={0.7} enablePan={!presentation}/>
     </Canvas>
   </SceneBoundary>
 }

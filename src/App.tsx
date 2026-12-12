@@ -1,9 +1,12 @@
+import { useState } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
-import { motion, useReducedMotion } from 'motion/react'
-import { ArrowUpRight, ArrowRight, Layers, Orbit, Aperture, Box } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { ArrowUpRight, ArrowRight, Pause, Play, RotateCcw } from 'lucide-react'
 import { Scene } from './engine/rendering/Scene'
 import { CameraModel } from './experiences/camera/CameraModel'
 import { CameraLab } from './experiences/camera/CameraLab'
+import { cameraParts } from './experiences/camera/manifest'
+import './exhibition.css'
 
 function Brand() {
   return <Link className="brand" to="/" aria-label="IntraUX, inicio">
@@ -11,35 +14,64 @@ function Brand() {
     <span>Intra<b>UX</b></span>
   </Link>
 }
+
+function Registration({className=''}: {className?:string}) {
+  return <svg className={className} width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 0v8m0 8v8M0 12h8m8 0h8" stroke="currentColor"/><circle cx="12" cy="12" r="3" stroke="currentColor"/></svg>
+}
+
 function Home() {
   const reduced = useReducedMotion()
-  return <main className="home">
-    <header className="home-nav"><Brand/><a href="#catalogue" className="nav-link">Experiencias <ArrowUpRight size={16}/></a></header>
-    <section className="hero">
-      <motion.div className="hero-copy" initial={reduced ? false : {opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{duration:0.7}}>
-        <span className="eyebrow"><i/> Un museo de cosas que funcionan</span>
-        <h1>Todo tiene<br/>algo <em>dentro.</em></h1>
-        <p>Desarma lo cotidiano. Explora sus mecanismos y descubre cómo cada pieza transforma el mundo que conoces.</p>
-        <Link className="primary" to="/experience/camera">Entrar al laboratorio <ArrowRight size={20}/></Link>
-      </motion.div>
-      <div className="hero-model">
-        <div className="orbit-decoration" aria-hidden="true"/>
-        <Scene autoRotate={!reduced}><CameraModel progress={0.6} selected={null}/></Scene>
-        <div className="model-note"><span>FIG. 01</span><span>Óptica / Captura digital</span></div>
+  const [spread,setSpread]=useState(0)
+  const [turn,setTurn]=useState(false)
+  const [reset,setReset]=useState(0)
+  const [selected,setSelected]=useState<string|null>(null)
+  const detail=cameraParts.find(part=>part.id===selected)
+  const exploded=spread>0
+  return <main className="exhibition">
+    <header className="exhibition-nav"><Brand/><span className="nav-description">Museo interactivo de los objetos</span><a href="#catalogue" className="index-link">Índice <span>01</span> <ArrowUpRight size={17}/></a></header>
+    <section className="gallery" aria-label="Exposición interactiva de la cámara">
+      <div className="gallery-spine"><span>IntraUX / Colección de estudio</span><span>01 — ÓPTICA</span></div>
+      <div className="gallery-intro">
+        <motion.div initial={reduced?false:{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{duration:.55}}>
+          <span className="specimen-code">Objeto nº 01 <span> / </span> Tecnología</span>
+          <h1>La cámara<span>.</span></h1>
+          <p>Un instante, once sistemas trabajando juntos. Descubre qué ocurre detrás del objetivo.</p>
+        </motion.div>
+        <div className="edition-number" aria-hidden="true">01<span>/</span></div>
+      </div>
+      <div className="gallery-stage">
+        <div className="stage-paper" aria-hidden="true"/>
+        <div className="stage-corner top-left"><Registration/></div><div className="stage-corner top-right"><Registration/></div>
+        <div className="stage-corner bottom-left"><Registration/></div><div className="stage-corner bottom-right"><Registration/></div>
+        <div className="stage-inscription" aria-hidden="true">M—01</div>
+        <div className="stage-ruler" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+        <div className="stage-model">
+          <Scene presentation progress={spread} autoRotate={turn&&!reduced} resetKey={reset} onMiss={()=>setSelected(null)}>
+            <CameraModel progress={spread} selected={selected} onSelect={setSelected}/>
+          </Scene>
+        </div>
+        <div className="stage-state"><span className="status-led"/><AnimatePresence mode="wait"><motion.span key={exploded?'inside':'outside'} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} exit={reduced?undefined:{opacity:0}}>{exploded?'Vista de despiece':'Vista exterior'}</motion.span></AnimatePresence></div>
+        <div className="stage-count"><strong>{String(cameraParts.length).padStart(2,'0')}</strong><span>grupos<br/>funcionales</span></div>
+        <AnimatePresence>{detail&&<motion.div className="specimen-note" initial={reduced?false:{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={reduced?undefined:{opacity:0}}><span>{detail.system}</span><strong>{detail.name}</strong><p>{detail.description}</p></motion.div>}</AnimatePresence>
+        <div className="stage-hint">Arrastra para observar · rueda para acercar</div>
+      </div>
+      <div className="gallery-console">
+        <div className="gallery-toggle" aria-label="Estado del modelo">
+          <button type="button" aria-pressed={!exploded} onClick={()=>{setSpread(0);setSelected(null)}}><span>01</span> Ensamblada</button>
+          <button type="button" aria-pressed={exploded} onClick={()=>{setSpread(1);setSelected(null)}}><span>02</span> Despiece</button>
+        </div>
+        <div className="gallery-slide"><label htmlFor="preview-spread">Separación <strong>{Math.round(spread*100)}%</strong></label><input id="preview-spread" type="range" min={0} max={100} value={Math.round(spread*100)} onChange={e=>setSpread(Number(e.target.value)/100)}/></div>
+        <div className="gallery-tools">
+          <button type="button" aria-label={turn?'Pausar giro':'Girar modelo'} title={turn?'Pausar giro':'Girar modelo'} aria-pressed={turn} disabled={!!reduced} onClick={()=>setTurn(v=>!v)}>{turn?<Pause size={17}/>:<Play size={17}/>}</button>
+          <button type="button" aria-label="Restablecer modelo" title="Restablecer modelo" onClick={()=>{setSpread(0);setTurn(false);setSelected(null);setReset(v=>v+1)}}><RotateCcw size={17}/></button>
+        </div>
+        <Link className="gallery-enter" to="/experience/camera">Abrir la experiencia <ArrowUpRight size={23}/></Link>
       </div>
     </section>
-    <section className="catalogue" id="catalogue">
-      <div className="section-head"><h2>El mundo, pieza por pieza.</h2><span>01 experiencia disponible</span></div>
-      <Link to="/experience/camera" className="exhibit">
-        <div className="exhibit-art"><img src="/branding/camera-diagram.svg" alt="Esquema de una cámara y sus componentes"/></div>
-        <div className="exhibit-copy"><span className="eyebrow">001 / Óptica y tecnología</span><h3>La cámara fotográfica</h3><p>Del objetivo al sensor. Comprende cómo la luz se convierte en una imagen.</p><span className="exhibit-link">Explorar <ArrowUpRight size={19}/></span></div>
-      </Link>
-      <div className="principles">
-        <div><Orbit/><h3>Observa</h3><p>Recorre el objeto desde cualquier perspectiva.</p></div>
-        <div><Layers/><h3>Desensambla</h3><p>Encuentra lo que permanece oculto.</p></div>
-        <div><Aperture/><h3>Experimenta</h3><p>Cambia parámetros y observa sus efectos.</p></div>
-        <div><Box/><h3>Comprende</h3><p>Relaciona la forma con la función.</p></div>
-      </div>
+    <section className="collection-index" id="catalogue">
+      <div className="collection-heading"><h2>Archivo de objetos<span>.</span></h2><span>Vol. 01 / Colección abierta</span></div>
+      <Link className="index-entry" to="/experience/camera"><span className="entry-number">01</span><img src="/branding/camera-diagram.svg" alt=""/><div><h3>Cámara fotográfica</h3><p>Óptica, electrónica y captura de imágenes.</p></div><span className="entry-type">11 componentes<br/>3 modos de estudio</span><ArrowRight size={27}/></Link>
+      <div className="collection-note"><Registration/><p>Un archivo en construcción. Cada objeto es una invitación a investigar su interior.</p></div>
     </section>
   </main>
 }

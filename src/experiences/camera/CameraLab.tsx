@@ -7,6 +7,7 @@ import { Scene } from '../../engine/rendering/Scene'
 import { CameraModel } from './CameraModel'
 import { cameraParts } from './manifest'
 import { apertureValues, relativeLight } from './optics'
+import './workbench.css'
 
 type Mode = 'explore' | 'anatomy' | 'optics'
 
@@ -41,17 +42,17 @@ export function CameraLab({brand}: {brand: ReactNode}) {
     <header className="lab-nav">{brand}<div className="lab-title"><span>EXPERIENCIA 001</span><strong>La cámara fotográfica</strong></div><Link to="/" className="back-link"><ArrowLeft size={17}/> <span>Catálogo</span></Link></header>
     <div className="lab-grid">
       <aside className="parts-panel">
-        <div className="panel-heading"><span className="eyebrow">Inventario</span><h2>Componentes <small>{cameraParts.length}</small></h2></div>
+        <div className="panel-heading"><h2>Bandeja de piezas <small> / {cameraParts.length}</small></h2><span className="tray-hint">Selecciona una pieza para examinarla</span></div>
         <div className="part-list">{cameraParts.map((p,i)=><button key={p.id} type="button" className={selected===p.id?'part active':'part'} aria-pressed={selected===p.id} onClick={()=>{select(p.id); if(mode==='explore'){setMode('anatomy');setProgress(1)}}}>
           <span className="part-index">{String(i+1).padStart(2,'0')}</span><span><strong>{p.name}</strong><small>{p.system}</small></span><span className="part-dot"/>
         </button>)}</div>
       </aside>
       <section className="viewport" aria-label="Visor tridimensional de la cámara">
-        <div className="view-top"><div><span className="eyebrow"><i/> Modelo interactivo</span><h1>{mode==='explore'?'Exploración libre':mode==='anatomy'?'Anatomía de la cámara':'Laboratorio óptico'}</h1></div><span className="view-tag">3D / 01</span></div>
-        <div className="scene-wrap"><Scene resetKey={resetKey} autoRotate={rotation&&!reduced} onMiss={()=>{setSelected(null);setIsolated(false)}}>
+        <div className="view-top"><div><span className="eyebrow"><i/> Modelo interactivo</span><h1>{mode==='explore'?'Exploración libre':mode==='anatomy'?'Anatomía de la cámara':'Laboratorio óptico'}</h1></div><span className="view-tag">M—01</span></div>
+        <div className="scene-wrap"><Scene resetKey={resetKey} progress={progress} isolated={isolated} autoRotate={rotation&&!reduced} onMiss={()=>{setSelected(null);setIsolated(false)}}>
           <CameraModel progress={progress} selected={selected} isolated={isolated} fNumber={fNumber} onSelect={select}/>
         </Scene></div>
-        <div className="viewport-tools">
+        <svg className="lab-mark" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#e5ebdf" strokeWidth="1"><path d="M24 2v12m0 20v12M2 24h12m20 0h12"/><circle cx="24" cy="24" r="8"/><circle cx="24" cy="24" r="16" strokeDasharray="2 4"/></g></svg><div className="viewport-tools">
           <button type="button" title="Rotación automática" aria-label="Rotación automática" aria-pressed={rotation} onClick={()=>setRotation(!rotation)}><Orbit size={20}/></button>
           <button type="button" title="Aislar pieza" aria-label="Aislar pieza" aria-pressed={isolated} disabled={!part} onClick={()=>setIsolated(!isolated)}><Focus size={20}/></button>
           <button type="button" title="Restablecer vista" aria-label="Restablecer vista" onClick={reset}><RotateCcw size={20}/></button>

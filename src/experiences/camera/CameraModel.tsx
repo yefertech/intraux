@@ -1,14 +1,15 @@
+import { useMemo, useEffect } from 'react'
 import { RoundedBox } from '@react-three/drei'
 import type { ReactNode } from 'react'
-import { DoubleSide } from 'three'
+import { DoubleSide, Shape, Path, Vector2, CanvasTexture, SRGBColorSpace } from 'three'
 import { AssemblyPart } from '../../engine/assembly/AssemblyPart'
 import { cameraParts } from './manifest'
 import { apertureRadius } from './optics'
 import type { Vec3 } from '../../engine/assembly/math'
 
-const dark = '#242a2c'
-const rubber = '#171c1c'
-const silver = '#8b9798'
+const dark = '#45494a'
+const rubber = '#292d2e'
+const silver = '#b7bdbe'
 
 function Block({ size, at = [0,0,0], color = dark, radius = 0.05, metal = 0.2 }: {
   size: Vec3; at?: Vec3; color?: string; radius?: number; metal?: number
@@ -45,21 +46,54 @@ function Dial({ at, radius = 0.27 }: { at: Vec3; radius?: number }) {
     <Block size={[0.045,0.012,0.11]} at={[0,0.078,-radius*0.56]} color="#d5ded4" radius={0.003}/>
   </group>
 }
+function Marking({text,at,width=0.75,color='#e2e1d8',rotation=[0,0,0]}: {text:string;at:Vec3;width?:number;color?:string;rotation?:Vec3}) {
+  const texture=useMemo(()=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=512;canvas.height=128
+    const ctx=canvas.getContext('2d')
+    if(ctx){ctx.clearRect(0,0,512,128);ctx.fillStyle=color;ctx.font='600 54px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,64,490)}
+    const tex=new CanvasTexture(canvas);tex.colorSpace=SRGBColorSpace;return tex
+  },[text,color])
+  useEffect(()=>()=>texture.dispose(),[texture])
+  return <mesh position={at} rotation={rotation}><planeGeometry args={[width,width/4]}/><meshBasicMaterial map={texture} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-1}/></mesh>
+}
+function Face({z,back=false}: {z:number;back?:boolean}) {
+  const shape=useMemo(()=>{
+    const s=new Shape(), w=1.76,h=1.04,r=0.17
+    s.moveTo(-w+r,-h);s.lineTo(w-r,-h);s.quadraticCurveTo(w,-h,w,-h+r);s.lineTo(w,h-r);s.quadraticCurveTo(w,h,w-r,h);s.lineTo(-w+r,h);s.quadraticCurveTo(-w,h,-w,h-r);s.lineTo(-w,-h+r);s.quadraticCurveTo(-w,-h,-w+r,-h)
+    if(!back){const hole=new Path();hole.absarc(0,0,0.79,0,Math.PI*2,true);s.holes.push(hole)}
+    return s
+  },[back])
+  return <mesh position={[0,0,z]}><extrudeGeometry args={[shape,{depth:0.12,bevelEnabled:true,bevelSize:0.035,bevelThickness:0.035,bevelSegments:3,curveSegments:48,steps:1}]}/><meshStandardMaterial color={dark} metalness={0.48} roughness={0.42}/></mesh>
+}
 function Body() {
   return <>
-    <Block size={[3.6,0.38,1.26]} at={[0,-0.89,0]}/>
-    <Block size={[3.6,0.34,1.26]} at={[0,0.91,0]}/>
-    <Block size={[0.55,1.66,1.26]} at={[-1.51,0,0]}/>
-    <Block size={[0.85,1.66,1.35]} at={[1.44,0,0.04]} color={rubber} radius={0.19}/>
-    <Block size={[0.47,1.55,0.52]} at={[1.57,-0.02,0.64]} color={rubber} radius={0.2}/>
-    <Block size={[0.82,0.43,0.88]} at={[-0.22,1.17,-0.1]} radius={0.14}/>
-    <Block size={[0.45,0.24,0.09]} at={[-0.22,1.18,-0.57]} color="#0b1112"/>
-    <Block size={[0.28,0.13,0.01]} at={[-0.22,1.18,-0.62]} color="#566978"/>
-    <Ring inner={0.74} outer={1.00} at={[0,0,0.62]} color="#393f40"/>
-    {[-0.87,0.87].flatMap(x => [-0.70,0.70].map(y => <mesh key={x+':'+y} position={[x,y,0.65]}>
-      <cylinderGeometry args={[0.045,0.045,0.022,12]} /><meshStandardMaterial color={silver} metalness={0.75}/>
-    </mesh>))}
-    {Array.from({length:12},(_,i)=><Block key={i} size={[0.32,0.022,0.022]} at={[1.61,-0.58+i*0.10,0.88]} radius={0.004} color="#323938"/>)}
+    <Face z={0.44}/><Face z={-0.64} back/>
+    <Block size={[3.54,0.27,1.20]} at={[0,-0.91,-0.03]} radius={0.12}/>
+    <Block size={[3.54,0.27,1.20]} at={[0,0.91,-0.03]} radius={0.12} color="#53585a" metal={0.55}/>
+    <Block size={[0.32,1.88,1.17]} at={[-1.62,0,-0.03]} radius={0.13}/>
+    <Block size={[0.76,1.96,1.5]} at={[1.42,-0.02,0.12]} color={rubber} radius={0.24}/>
+    <Block size={[0.51,1.74,0.65]} at={[1.50,-0.05,0.67]} color={rubber} radius={0.25}/>
+    <Block size={[0.62,1.42,0.05]} at={[-1.34,-0.08,0.61]} radius={0.08} color={rubber}/>
+    <Block size={[0.84,0.44,0.83]} at={[-0.18,1.16,-0.13]} radius={0.15} color="#4d5355" metal={0.5}/>
+    <Block size={[0.52,0.29,0.15]} at={[-0.18,1.17,-0.62]} color="#171c20" radius={0.07}/>
+    <Block size={[0.31,0.16,0.035]} at={[-0.18,1.17,-0.71]} color="#586e82" radius={0.03}/>
+    <Block size={[0.39,0.045,0.37]} at={[-0.18,1.39,-0.13]} color="#242829" metal={0.7}/>
+    {[-0.17,0.17].map(x=><Block key={x} size={[0.045,0.045,0.35]} at={[x-0.18,1.42,-0.13]} color={silver} radius={0.008}/>)}
+    <Ring inner={0.78} outer={0.99} at={[0,0,0.60]} color="#202526"/>
+    {Array.from({length:6},(_,i)=>{
+      const a=i*Math.PI/3+0.2
+      return <mesh key={i} position={[Math.cos(a)*0.91,Math.sin(a)*0.91,0.613]} rotation={[Math.PI/2,0,0]}>
+        <cylinderGeometry args={[0.032,0.032,0.024,12]}/><meshStandardMaterial color={silver} metalness={0.7} roughness={0.4}/>
+      </mesh>
+    })}
+    <mesh position={[-1.27,0.64,0.626]}><sphereGeometry args={[0.055,16,12]}/><meshStandardMaterial color="#a7c9a2" emissive="#526847" emissiveIntensity={0.25}/></mesh>
+    <Marking text="INTRA" at={[-1.24,0.77,0.65]} width={0.65}/>
+    <Marking text="M–01" at={[-1.35,-0.77,0.65]} width={0.43}/>
+    {Array.from({length:15},(_,i)=><Block key={i} size={[0.32,0.014,0.018]} at={[1.47,-0.73+i*0.098,0.987]} radius={0.004} color="#393e3e"/>)}
+    {[-0.18,0.15,0.48].map(y=><mesh key={y} position={[1.47,y,-0.65]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[0.072,0.072,0.07,24]}/><meshStandardMaterial color="#343839" roughness={0.56}/></mesh>)}
+    <Block size={[0.68,0.055,0.77]} at={[1.35,-1.045,-0.03]} color="#272c2d" radius={0.025}/>
+    <Ring inner={0.08} outer={0.18} at={[0,-1.04,0.12]} color={silver}/>
   </>
 }
 function Board() {
@@ -100,18 +134,23 @@ function Mount() {
     </mesh>)}
   </>
 }
+function Profile({points,color=dark,metal=0.5,rough=0.37}: {points:[number,number][];color?:string;metal?:number;rough?:number}) {
+  const profile=useMemo(()=>points.map(([r,z])=>new Vector2(r,z)),[points])
+  return <mesh rotation={[Math.PI/2,0,0]}><latheGeometry args={[profile,80]}/><meshStandardMaterial color={color} metalness={metal} roughness={rough} side={DoubleSide}/></mesh>
+}
 function Barrel() {
   return <>
-    <Tube radius={0.86} length={1.28} color={rubber}/>
-    <Tube radius={0.9} length={0.55} at={[0,0,0.06]}/>
-    {[-0.63,-0.29,0.38,0.63].map(z=><Ring key={z} inner={0.71} outer={0.91} at={[0,0,z]} color="#3c4545"/>)}
-    {Array.from({length:64},(_,i)=>{
-      const a=i*Math.PI/32
-      return <mesh key={i} position={[Math.cos(a)*0.907,Math.sin(a)*0.907,0.06]} rotation={[0,0,a]}>
-        <boxGeometry args={[0.026,0.033,0.52]}/><meshStandardMaterial color="#414746" roughness={0.65}/>
-      </mesh>
+    <Profile points={[[0.70,-0.77],[0.84,-0.77],[0.88,-0.70],[0.88,-0.54],[0.98,-0.47],[0.98,0.47],[0.94,0.55],[0.94,0.77],[0.78,0.77],[0.70,0.66],[0.70,-0.77]]}/>
+    <Tube radius={0.99} length={0.55} at={[0,0,0.12]} color={rubber}/>
+    <Tube radius={0.965} length={0.23} at={[0,0,-0.37]} color={rubber}/>
+    {Array.from({length:84},(_,i)=>{
+      const a=i*Math.PI/42
+      return <group key={i} rotation={[0,0,a]}><mesh position={[0.992,0,0.12]}><boxGeometry args={[0.025,0.028,0.53]}/><meshStandardMaterial color="#45494a" roughness={0.78}/></mesh><mesh position={[0.966,0,-0.37]}><boxGeometry args={[0.02,0.024,0.20]}/><meshStandardMaterial color="#4b4f50" roughness={0.7}/></mesh></group>
     })}
-    <Tube radius={0.88} length={0.045} at={[0,0,-0.43]} color="#9cb979"/>
+    {[-0.69,-0.52,-0.23,0.43,0.65].map(z=><Ring key={z} inner={0.72} outer={0.955} at={[0,0,z]} color="#53585a"/>)}
+    <Tube radius={0.957} length={0.028} at={[0,0,0.57]} color="#b5bbaa"/>
+    <Marking text="35 mm  /  1:1.4" at={[0,0.986,0.12]} width={0.92} rotation={[-Math.PI/2,0,0]}/>
+    <Marking text="MF   AF" at={[0.97,0,-0.57]} width={0.3} rotation={[0,Math.PI/2,0]}/>
   </>
 }
 function Aperture({ fNumber }: { fNumber: number }) {
@@ -131,13 +170,21 @@ function Aperture({ fNumber }: { fNumber: number }) {
 }
 function Glass() {
   return <>
-    <Tube radius={0.78} length={0.24} color={dark}/>
-    <Ring inner={0.67} outer={0.8} at={[0,0,0.13]} color="#677171"/>
-    <mesh scale={[1,1,0.22]}>
-      <sphereGeometry args={[0.67,48,28]}/>
-      <meshPhysicalMaterial color="#668e9e" metalness={0.25} roughness={0.1} transparent opacity={0.72} clearcoat={1} iridescence={0.4}/>
-    </mesh>
-    <Ring inner={0.62} outer={0.65} at={[0,0,0.14]} color="#a5c1c1"/>
+    <Profile points={[[0.65,-0.23],[0.79,-0.23],[0.86,-0.16],[0.86,0.19],[0.81,0.24],[0.72,0.24],[0.67,0.13],[0.65,-0.23]]} color="#303638" metal={0.65}/>
+    {[[-0.16,0.51,0.13],[-0.01,0.59,0.17],[0.13,0.67,0.19]].map(([z,r,d],i)=><mesh key={i} position={[0,0,z]} scale={[1,1,d]}>
+      <sphereGeometry args={[r,64,32]}/>
+      <meshPhysicalMaterial color={i===2?'#253c40':'#40565e'} metalness={0.42} roughness={0.075} transparent opacity={i===2?0.86:0.49} clearcoat={1} iridescence={0.85} iridescenceIOR={1.45}/>
+    </mesh>)}
+    <Ring inner={0.68} outer={0.84} at={[0,0,0.25]} color="#32383a"/>
+    <Ring inner={0.685} outer={0.704} at={[0,0,0.255]} color="#929d9b"/>
+    {Array.from({length:4},(_,i)=>{
+      const a=i*Math.PI/2
+      return <mesh key={i} position={[Math.cos(a)*0.79,Math.sin(a)*0.79,0.256]} rotation={[0,0,a]}>
+        <planeGeometry args={[0.056,0.012]}/><meshBasicMaterial color="#d3d4c8"/>
+      </mesh>
+    })}
+    <Marking text="INTRA OPTICS" at={[0,0.755,0.259]} width={0.65}/>
+    <Marking text="35 mm" at={[0,-0.755,0.259]} width={0.38}/>
   </>
 }
 function Battery() {
@@ -151,8 +198,8 @@ function Display() {
   return <>
     <Block size={[2.83,1.62,0.17]} color={rubber} radius={0.08}/>
     <Block size={[2.61,1.39,0.04]} at={[0,0,-0.1]} color="#151f24" radius={0.025}/>
-    <Block size={[2.46,1.23,0.016]} at={[0,0,-0.127]} color="#4c676d" radius={0.02}/>
-    <Block size={[0.21,0.023,0.006]} at={[0,-0.51,-0.139]} color="#d1e2d5" radius={0.003}/>
+    <Block size={[2.46,1.23,0.016]} at={[0,0,-0.127]} color="#242f36" radius={0.02}/>
+    <Marking text="INTRA" at={[0,-0.66,-0.143]} width={0.37} rotation={[0,Math.PI,0]}/>
   </>
 }
 function Controls() {
@@ -176,9 +223,9 @@ export function CameraModel({progress,selected,isolated=false,fNumber=2.8,onSele
     body:<Body/>, board:<Board/>, sensor:<Sensor/>, shutter:<Shutter/>, mount:<Mount/>, barrel:<Barrel/>,
     aperture:<Aperture fNumber={fNumber}/>, glass:<Glass/>, battery:<Battery/>, display:<Display/>, controls:<Controls/>,
   }
-  return <group position={[0,0,-0.8]}>
+  return <group position={[0,0,-0.65]}>
     {cameraParts.filter(part=>!isolated || !selected || part.id===selected).map(part=><AssemblyPart key={part.id}
-      id={part.id} base={part.base} offset={part.offset} progress={progress} selected={selected===part.id}
+      id={part.id} base={isolated?[0,0,0.9]:part.base} offset={part.offset} progress={isolated?0:progress} selected={selected===part.id}
       onSelect={onSelect}>{models[part.id]}</AssemblyPart>)}
   </group>
 }

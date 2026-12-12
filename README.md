@@ -36,7 +36,7 @@ Se recomienda versionar package-lock.json generado por npm install para instalac
 
 ## Tipografía y pruebas responsive
 
-Google Sans Variable (peso 400–700, subconjunto latino, WOFF2 local empaquetado por Vite) procede de @fontsource-variable/google-sans, licencia SIL OFL 1.1. Se usa en toda la interfaz, sin peticiones tipográficas a terceros. Se consultaron los proyectos IRIS, TerrUX e InventUX como referencia; no se reutilizaron sus binarios.
+Google Sans (WOFF2 latino, pesos 400–700 según la configuración de IRIS) se sirve localmente desde `public/fonts/google-sans-latin.woff2`. Es una copia binaria exacta del archivo de IRIS (`yefertech/iris`, revisión `efc7bbfb7ecb8077728bd2f60b6fe811c66dbd88`, blob `b3eaca62081bfd5fa15bb3cd9aa6124f83659b85`). No requiere Fontsource ni peticiones a Google Fonts. La familia Google Sans se publica bajo SIL OFL 1.1; el aviso de licencia se conserva en `public/licenses/google-sans-OFL.txt`.
 
 ```sh
 npx playwright install chromium

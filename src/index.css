@@ -1,12 +1,12 @@
 @font-face {
-  font-family: 'Google Sans Variable';
-  src: url('@fontsource-variable/google-sans/files/google-sans-latin-wght-normal.woff2') format('woff2');
+  font-family: 'Google Sans';
+  src: url('/fonts/google-sans-latin.woff2') format('woff2');
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;
 }
 :root {
-  --font-ui: 'Google Sans Variable', 'Google Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-ui: 'Google Sans', 'Segoe UI', system-ui, sans-serif;
   font-optical-sizing: auto;
 }
 :root{font-family:var(--font-ui);color:#edf0e8;background:#111512;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;--accent:#c4ed9a;--ink:#111512;--muted:#a1aea3;--line:#303a32;--panel:#181e19;color-scheme:dark}

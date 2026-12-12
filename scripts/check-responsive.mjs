@@ -20,6 +20,9 @@ try {
     const page=await context.newPage()
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
+    page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log('browser:',m.text())})
+    const fontResponses=[]
+    page.on('response',r=>{if(r.url().endsWith('/fonts/google-sans-latin.woff2'))fontResponses.push(r.status())})
     async function verify(label){
       await page.evaluate(()=>document.fonts.ready)
       await page.locator('canvas').waitFor({state:'visible',timeout:30000})
@@ -27,16 +30,18 @@ try {
       const metrics=await page.evaluate(()=>{
         const canvas=document.querySelector('canvas')
         const title=document.querySelector('h1')
-        return {viewport:innerWidth,document:document.documentElement.scrollWidth,canvas:canvas?.getBoundingClientRect().width,face:[...document.fonts].some(f=>f.family.includes('Google Sans Variable')&&f.status==='loaded'),title:title&&getComputedStyle(title).fontFamily}
+        return {viewport:innerWidth,document:document.documentElement.scrollWidth,canvas:canvas?.getBoundingClientRect().width,face:[...document.fonts].some(f=>f.family.includes('Google Sans')&&f.status==='loaded'),title:title&&getComputedStyle(title).fontFamily}
       })
       assert.ok(metrics.document<=metrics.viewport+1,`${label} overflows: ${JSON.stringify(metrics)}`)
       assert.ok(metrics.canvas>200,`${label} canvas too small`)
-      assert.ok(metrics.face&&metrics.title.includes('Google Sans Variable'),`${label} font not loaded`)
-      assert.equal(await page.locator('.scene-error').count(),0)
+      assert.ok(metrics.face&&metrics.title.includes('Google Sans'),`${label} font not loaded`)
+      assert.ok(fontResponses.some(s=>s===200||s===304),label+' local font request missing')
+      assert.equal(await page.locator('.scene-error').count(),0,label+' WebGL fallback: '+await page.locator('.scene-error').allTextContents()+' errors: '+errors.join('; '))
       assert.deepEqual(errors,[])
       console.log(label,JSON.stringify(metrics))
     }
     await page.goto(origin,{waitUntil:'networkidle'})
+    await page.screenshot({path:`${output}/${width}-home.png`,fullPage:true})
     await verify(`${width} home`)
     await page.screenshot({path:`${output}/${width}-home.png`,fullPage:true})
     await page.getByRole('button',{name:/Despiece/}).click()
@@ -45,6 +50,7 @@ try {
     assert.equal(await page.locator('#preview-spread').inputValue(),'0')
     await page.getByRole('link',{name:/Abrir la experiencia/}).click()
     await page.waitForURL('**/experience/camera')
+    await page.screenshot({path:`${output}/${width}-lab.png`,fullPage:true})
     await verify(`${width} lab`)
     await page.screenshot({path:`${output}/${width}-lab.png`,fullPage:true})
     await page.getByRole('button',{name:/Desensamblar/}).click()

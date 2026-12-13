@@ -103,3 +103,14 @@
 @media(max-width:520px){.scene-guide-dialog{padding:12px}.scene-guide-dialog p{font-size:13px}.scene-guide-dialog h2{font-size:17px}.sim-recipe-actions button,.sim-recipe-options button{min-height:44px}}
 
 @media(max-height:500px){.scene-guide-dialog{max-height:calc(100dvh - 24px);padding:10px}.scene-guide-dialog p{font-size:12px;line-height:1.35}.scene-guide-dialog header{margin-bottom:5px}.scene-guide-dialog footer{margin-top:6px}}
+
+/* Análisis fotográfico: ayudas opcionales, independientes del PNG. */
+.live-analysis-wrap{position:absolute;z-index:4;right:12px;bottom:46px;width:min(205px,44%);pointer-events:none}
+.photo-analysis{padding:9px;background:#1b251e;border-top:1px solid #566851;color:#dbe6d6;margin-top:10px;font-size:11px}
+.photo-analysis-live{margin:0;background:#132019e8;border:1px solid #758a6e99}
+.photo-analysis header,.photo-tones{display:flex;justify-content:space-between;align-items:center;gap:8px}.photo-analysis header span{display:flex;align-items:center;gap:5px;font-weight:600}.photo-analysis header small,.photo-analysis>small{color:#aabca5;font-size:10px}.photo-analysis svg{display:block;width:100%;margin:5px 0}.photo-analysis header svg{width:15px;margin:0;color:#c4ed9a}
+.photo-tones{color:#b4c1b0;font-size:10px}.photo-tones strong{color:#c4ed9a;font-variant-numeric:tabular-nums}.photo-analysis p{font-size:11px;line-height:1.4;margin:6px 0 0}.photo-analysis>small{display:block;margin-top:6px;line-height:1.35}
+.photo-compare-actions{display:flex;gap:5px;margin:7px 0}.photo-compare-actions button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;min-height:37px;background:#28362a;color:#d9ead2;border:1px solid #52694e;font-size:11px;padding:5px}.photo-compare-actions button[aria-pressed=true]{background:#3b5034;color:#d4efc0}
+.photo-comparison{border-block:1px solid #51634e;padding:9px 0;margin:9px 0}.photo-comparison>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.photo-comparison figure{margin:0;min-width:0}.photo-comparison img{display:block;width:100%;aspect-ratio:3/2;object-fit:contain;background:#101714}.photo-comparison figcaption{font-size:10px;line-height:1.4;margin-top:4px;color:#c4d1bf}.photo-comparison p{font-size:11px;line-height:1.4;margin:8px 0 0;color:#bacab6}.photo-comparison p strong{color:#c4ed9a}.photo-comparison>small{font-size:10px;color:#b8c9b4;display:block;margin-top:5px}
+@media(max-width:1100px){.histogram-label{display:none}}
+@media(max-width:520px){.live-analysis-wrap{right:7px;bottom:32px;width:min(155px,43%)}.photo-analysis-live{padding:5px}.photo-analysis-live p{display:none}.photo-analysis-live svg{margin:3px 0}.photo-compare-actions button{min-height:44px}}

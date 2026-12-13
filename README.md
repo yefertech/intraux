@@ -85,3 +85,9 @@ Los valores de las recetas están ajustados a los EV del entorno virtual, no a m
 ### Fidelidad entre visor y fotografía
 
 El buffer final de la cámara M–01 contiene RGB de presentación de 8 bits. Se utiliza un shader de copia sin conversión adicional para el visor y la LCD, y el PNG conserva exactamente sus valores RGB, invirtiendo solo el orden vertical de las filas. La reproducción utiliza la misma convención. Esto elimina la elevación de brillo por gamma duplicada sin modificar los ajustes de exposición ni la gestión de color del mundo 3D. La rejilla y los indicadores siguen siendo capas independientes. Las pruebas comprueban valores RGB y comparan el PNG con una captura real del visor en Chromium; los elementos animados pueden variar ligeramente entre fotogramas.
+
+### Análisis y comparación fotográfica
+
+El histograma opcional del visor analiza una muestra RGB de 96×64 a un máximo de cuatro actualizaciones por segundo. Las fotografías incluyen estadísticas calculadas sobre los píxeles completos de la imagen final, no sobre datos RAW. Las advertencias de sombras y luces se basan en luminancia próxima a negro y blanco; la saturación de canales se informa aparte. No se impone un histograma ideal. Las ayudas no aparecen en los PNG.
+
+En la galería, fija una fotografía como referencia A y selecciona otra como B para comparar encuadres, parámetros y diferencia teórica de exposición por apertura, obturación e ISO. Una diferencia de EV no representa por sí sola el brillo final de escenas distintas. La galería conserva 12 fotos por sesión y avisa cuando está llena en vez de borrar automáticamente la más antigua. Los ajustes, la pose y la referencia se mantienen al cambiar de modo; no persisten tras recargar. El menú y la reproducción suspenden las pasadas ópticas que no se necesitan, y el dial físico recorre las cinco páginas.

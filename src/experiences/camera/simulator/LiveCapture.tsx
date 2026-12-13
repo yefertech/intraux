@@ -7,6 +7,8 @@ import type { PhysicalCameraActions } from '../CameraModel'
 import { drawFirmware, drawPlaybackControls } from './Firmware'
 import { drawGlyph } from './InstrumentIcons'
 import { photoDisplayVertex, photoDisplayFragment, photoPixelsToCanvas } from './captureColor'
+import { analyzePixels } from './photoAnalysis'
+import type { PhotoAnalysis } from './photoAnalysis'
 import type { MenuPage } from './Firmware'
 import { World, animateWorld } from './World'
 import { lenses, resolveExposure, scenarios, shutterLabel, verticalFov, opticalDirection, observerOffset } from './photography'
@@ -19,7 +21,7 @@ export type ScreenMode='live'|'menu'|'playback'
 interface Props{
   settings:Settings; scenario:SceneId; pose:Pose; view:'finder'|'body'; powered:boolean; screenMode:ScreenMode;
   captureId:number; focusRequest:FocusRequest|null; onFocus:(distance:number)=>void;
-  onCapture:(image:string)=>void; onError:(message:string)=>void; actions:PhysicalCameraActions;
+  onCapture:(image:string,analysis:PhotoAnalysis)=>void; histogram:boolean; onHistogram:(analysis:PhotoAnalysis)=>void; onError:(message:string)=>void; actions:PhysicalCameraActions;
   photo?:string; menuText:string[]; dialAngle:number; pressed:boolean; observerAngle:number; menuSelection:number; menuPage:MenuPage;
 }
 
@@ -76,6 +78,8 @@ function createPipeline(floatTargets:boolean){
   const after=new WebGLRenderTarget(w,h,{type:floatTargets?HalfFloatType:UnsignedByteType})
   // RGB de presentación: RGBA8 sin conversión implícita al leer o muestrear.
   const output=new WebGLRenderTarget(w,h,{depthBuffer:false,type:UnsignedByteType,colorSpace:NoColorSpace})
+  const analysisTarget=new WebGLRenderTarget(96,64,{depthBuffer:false,type:UnsignedByteType,colorSpace:NoColorSpace})
+  const analysisPixels=new Uint8Array(96*64*4)
   const world=new ThreeScene()
   const camera=new PerspectiveCamera(38,w/h,.1,300)
   const observer=new PerspectiveCamera(49,1,.025,300)
@@ -97,7 +101,7 @@ function createPipeline(floatTargets:boolean){
   const screenTexture=new CanvasTexture(screenCanvas);screenTexture.colorSpace=NoColorSpace
   const hudCanvas=document.createElement('canvas');hudCanvas.width=w;hudCanvas.height=h
   const hudTexture=new CanvasTexture(hudCanvas);hudTexture.colorSpace=SRGBColorSpace
-  return {w,h,raw,before,after,output,world,camera,observer,quad,shader,post,ortho,displayScene,displayMaterial,displayQuad,screenCanvas,screenTexture,hudCanvas,hudTexture}
+  return {w,h,raw,before,after,output,analysisTarget,analysisPixels,world,camera,observer,quad,shader,post,ortho,displayScene,displayMaterial,displayQuad,screenCanvas,screenTexture,hudCanvas,hudTexture}
 }
 function pngFromPixels(pixels:Uint8Array,w:number,h:number){
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
@@ -124,10 +128,11 @@ export function LiveCapture(props:Props){
   const followAngle=useRef(props.observerAngle)
   const time=useRef(0)
   const lastRender=useRef(-1)
+  const lastAnalysis=useRef(-1)
   const sceneInfo=scenarios.find(s=>s.id===props.scenario)??scenarios[0]
   const lens=lenses.find(l=>l.id===props.settings.lens)??lenses[1]
   const exposure=resolveExposure(props.settings,sceneInfo.ev)
-  useEffect(()=>()=>{p.raw.dispose();p.before.dispose();p.after.dispose();p.output.dispose();p.quad.dispose();p.shader.dispose();p.displayMaterial.dispose();p.screenTexture.dispose();p.hudTexture.dispose()},[p])
+  useEffect(()=>()=>{p.raw.dispose();p.before.dispose();p.after.dispose();p.output.dispose();p.analysisTarget.dispose();p.quad.dispose();p.shader.dispose();p.displayMaterial.dispose();p.screenTexture.dispose();p.hudTexture.dispose()},[p])
   useEffect(()=>{
     if(!props.photo){setReviewTexture(undefined);return}
     let active=true
@@ -182,7 +187,7 @@ export function LiveCapture(props:Props){
     }
     const shooting=props.powered&&props.captureId!==lastCapture.current
     const interval=props.view==='body'?1/24:1/30
-    if(props.powered&&(shooting||time.current-lastRender.current>=interval)){
+    if(props.powered&&(shooting||(props.screenMode==='live'&&time.current-lastRender.current>=interval))){
       lastRender.current=time.current
       const renderer=state.gl
       const previous=renderer.getRenderTarget()
@@ -201,9 +206,17 @@ export function LiveCapture(props:Props){
         u.gain.value=exposure.gain;u.focusDistance.value=settings.focus;u.focal.value=settings.focal;u.aperture.value=exposure.aperture
         u.iso.value=settings.iso;u.temperature.value=settings.whiteBalance;u.sceneTemperature.value=sceneInfo.temperature;u.motion.value=motion?1:0;u.time.value=t
         renderer.setRenderTarget(p.output);renderer.render(p.post,p.ortho)
+        if(props.histogram&&props.screenMode==='live'&&t-lastAnalysis.current>=.25){
+          lastAnalysis.current=t
+          p.displayQuad.scale.set(1,1,1)
+          p.displayMaterial.uniforms.photo.value=p.output.texture
+          renderer.setRenderTarget(p.analysisTarget);renderer.render(p.displayScene,p.ortho)
+          renderer.readRenderTargetPixels(p.analysisTarget,0,0,96,64,p.analysisPixels)
+          props.onHistogram(analyzePixels(p.analysisPixels))
+        }
         if(shooting){
           lastCapture.current=props.captureId
-          try{const pixels=new Uint8Array(p.w*p.h*4);renderer.readRenderTargetPixels(p.output,0,0,p.w,p.h,pixels);props.onCapture(pngFromPixels(pixels,p.w,p.h))}
+          try{const pixels=new Uint8Array(p.w*p.h*4);renderer.readRenderTargetPixels(p.output,0,0,p.w,p.h,pixels);props.onCapture(pngFromPixels(pixels,p.w,p.h),analyzePixels(pixels))}
           catch{props.onError('No se pudo guardar la captura. Inténtalo de nuevo.')}
         }
       }finally{renderer.setRenderTarget(previous)}

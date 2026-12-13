@@ -108,6 +108,11 @@ try {
       await page.mouse.click(frame.x+frame.width*.2,frame.y+frame.height*.96)
       await page.getByRole('button',{name:'Guía paso a paso'}).waitFor()
     }
+    if(width===1440){
+      await page.getByRole('button',{name:'Mostrar histograma'}).click()
+      await page.getByRole('region',{name:'Histograma en directo'}).waitFor()
+      await page.getByRole('button',{name:'Mostrar histograma'}).click()
+    }
     await page.getByRole('button',{name:'Objetivo',exact:true}).click()
     await page.getByRole('button',{name:'24–70 mm f/2.8',exact:true}).click()
     await page.getByLabel('Distancia focal',{exact:true}).fill('70')
@@ -160,6 +165,8 @@ try {
       console.log('Fidelidad visor/PNG',JSON.stringify(fidelity))
     }
     if(width===1440){
+      await page.getByRole('region',{name:'Histograma de fotografía'}).waitFor()
+      await page.getByRole('button',{name:'Fijar como referencia'}).click()
       const beforeImage=await page.locator('.sim-review').getAttribute('src')
       await page.getByRole('button',{name:'Captura',exact:true}).click()
       await page.getByRole('button',{name:'Cámara',exact:true}).click()
@@ -177,6 +184,8 @@ try {
       await page.getByRole('button',{name:'Galería',exact:true}).click()
       await page.locator('.sim-review').waitFor({state:'visible'})
       assert.equal(await page.locator('.sim-filmstrip button').count(),2)
+      await page.getByRole('region',{name:'Comparación de fotografías'}).waitFor()
+      await page.getByRole('button',{name:'Cerrar comparación'}).click()
       const difference=await page.locator('.sim-review').evaluate(async (img,previous)=>{
         const old=new Image();old.src=previous;await Promise.all([old.decode(),img.decode()])
         const c=document.createElement('canvas');c.width=24;c.height=16

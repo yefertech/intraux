@@ -101,7 +101,7 @@ export function CameraSimulator({brand,onExit}:{brand:ReactNode;onExit:(mode:Stu
     if(p.id==='moon')setPose(old=>({...old,yaw:Math.atan2(15,133),pitch:Math.atan2(24,Math.hypot(15,133))}))
     else if(p.id==='stars')setPose(old=>({...old,yaw:.1,pitch:.26}))
   }
-  function useRecipe(p:Recipe){
+  function applySelectedRecipe(p:Recipe){
     stopTimer();setRecipeId(p.id);setSettings(s=>applyRecipe(s,p));setFocusPoint(null);setFocusRequest(null);aimRecipe(p);notify('Preset aplicado · '+p.title)
   }
   function chooseScene(id:SceneId){
@@ -222,9 +222,9 @@ export function CameraSimulator({brand,onExit}:{brand:ReactNode;onExit:(mode:Stu
     display:()=>{if(powered)patch({grid:!settings.grid})},
     focus:()=>{if(powered){if(settings.autofocus)focusAt();else patch({focus:settings.focus>=100?1:Math.min(100,settings.focus+1)})}},
   }
-  const actions={...Object.fromEntries(Object.entries(rawActions).map(([key,action])=>[key,()=>{if(performance.now()>=bodyClickBlocked.current)action()}])),
+  const actions:PhysicalCameraActions={...rawActions,...Object.fromEntries(Object.entries(rawActions).map(([key,action])=>[key,()=>{if(performance.now()>=bodyClickBlocked.current)action()}])),
     screen:(u:number,v:number)=>{if(performance.now()>=bodyClickBlocked.current)touchScreen(u,v)}
-  } as PhysicalCameraActions
+  }
   useEffect(()=>{
     function keys(e:KeyboardEvent){
       if(guideIndex!==null)return
@@ -322,7 +322,7 @@ export function CameraSimulator({brand,onExit}:{brand:ReactNode;onExit:(mode:Stu
             {sceneRecipes.length>1&&<div className="sim-recipe-options">{sceneRecipes.map(p=><button type="button" key={p.id} aria-pressed={recipe.id===p.id} onClick={()=>{setGuideIndex(null);setRecipeId(p.id)}}>{p.title}</button>)}</div>}
             <p>{recipe.goal}</p>
             <div className="sim-recipe-values"><span>f/{recipe.settings.aperture}</span><span>{shutterLabel(recipe.settings.shutter)}</span><span>ISO {recipe.settings.iso}</span></div>
-            <div className="sim-recipe-actions"><button type="button" onClick={()=>useRecipe(recipe)}><InstrumentIcon name="check" size={17}/> Aplicar preset</button><button type="button" onClick={startGuide}><InstrumentIcon name="focus" size={17}/> Guía paso a paso</button></div>
+            <div className="sim-recipe-actions"><button type="button" onClick={()=>applySelectedRecipe(recipe)}><InstrumentIcon name="check" size={17}/> Aplicar preset</button><button type="button" onClick={startGuide}><InstrumentIcon name="focus" size={17}/> Guía paso a paso</button></div>
             {recipe.note&&<small className="sim-recipe-note">{recipe.note}</small>}
           </section>}
           {!powered?<p className="sim-off-text">Enciende la cámara para utilizar el visor y los controles.</p>:screenMode==='live'?<>

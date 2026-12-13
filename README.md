@@ -81,3 +81,7 @@ Ocho presets: paisaje dorado, costa luminosa, congelar movimiento, movimiento in
 La pantalla posterior acepta toques mediante coordenadas UV: icono de sistema o reproducción en la vista en directo, pestañas y filas del menú, volver, confirmar, anterior y siguiente en reproducción, y enfoque al tocar la escena en AF. La vista Visor también admite los toques del menú. El firmware y los controles físicos comparten el mismo estado. En el menú, las filas de valores recorren sus opciones al tocarse; los controles laterales permiten seleccionar valores directamente.
 
 Los valores de las recetas están ajustados a los EV del entorno virtual, no a mediciones de una cámara real. La exposición de la Luna comparte el medidor aproximado del cielo, por lo que su receta no debe trasladarse literalmente a fotografía lunar real.
+
+### Fidelidad entre visor y fotografía
+
+El buffer final de la cámara M–01 contiene RGB de presentación de 8 bits. Se utiliza un shader de copia sin conversión adicional para el visor y la LCD, y el PNG conserva exactamente sus valores RGB, invirtiendo solo el orden vertical de las filas. La reproducción utiliza la misma convención. Esto elimina la elevación de brillo por gamma duplicada sin modificar los ajustes de exposición ni la gestión de color del mundo 3D. La rejilla y los indicadores siguen siendo capas independientes. Las pruebas comprueban valores RGB y comparan el PNG con una captura real del visor en Chromium; los elementos animados pueden variar ligeramente entre fotogramas.

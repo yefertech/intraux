@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal, useFrame, useThree } from '@react-three/fiber'
-import { CanvasTexture, DepthTexture, HalfFloatType, MathUtils, Group, Quaternion, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Raycaster, Scene as ThreeScene, ShaderMaterial, SRGBColorSpace, TextureLoader, UnsignedByteType, Vector2, Vector3, WebGLRenderTarget } from 'three'
+import { CanvasTexture, DepthTexture, HalfFloatType, MathUtils, Group, Quaternion, Mesh, NoColorSpace, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Raycaster, Scene as ThreeScene, ShaderMaterial, SRGBColorSpace, TextureLoader, UnsignedByteType, Vector2, Vector3, WebGLRenderTarget } from 'three'
 import type { Texture } from 'three'
 import { CameraModel } from '../CameraModel'
 import type { PhysicalCameraActions } from '../CameraModel'
 import { drawFirmware, drawPlaybackControls } from './Firmware'
 import { drawGlyph } from './InstrumentIcons'
+import { photoDisplayVertex, photoDisplayFragment, photoPixelsToCanvas } from './captureColor'
 import type { MenuPage } from './Firmware'
 import { World, animateWorld } from './World'
 import { lenses, resolveExposure, scenarios, shutterLabel, verticalFov, opticalDirection, observerOffset } from './photography'
@@ -73,7 +74,8 @@ function createPipeline(floatTargets:boolean){
   raw.depthTexture=new DepthTexture(w,h)
   const before=new WebGLRenderTarget(w,h,{type:floatTargets?HalfFloatType:UnsignedByteType})
   const after=new WebGLRenderTarget(w,h,{type:floatTargets?HalfFloatType:UnsignedByteType})
-  const output=new WebGLRenderTarget(w,h,{depthBuffer:false})
+  // RGB de presentación: RGBA8 sin conversión implícita al leer o muestrear.
+  const output=new WebGLRenderTarget(w,h,{depthBuffer:false,type:UnsignedByteType,colorSpace:NoColorSpace})
   const world=new ThreeScene()
   const camera=new PerspectiveCamera(38,w/h,.1,300)
   const observer=new PerspectiveCamera(49,1,.025,300)
@@ -88,11 +90,11 @@ function createPipeline(floatTargets:boolean){
   const ortho=new OrthographicCamera(-1,1,1,-1,.01,10)
   ortho.position.z=1
   const displayScene=new ThreeScene()
-  const displayMaterial=new MeshBasicMaterial({map:output.texture,toneMapped:false,depthTest:false})
+  const displayMaterial=new ShaderMaterial({vertexShader:photoDisplayVertex,fragmentShader:photoDisplayFragment,uniforms:{photo:{value:output.texture as Texture}},toneMapped:false,depthTest:false,depthWrite:false})
   const displayQuad=new Mesh(quad,displayMaterial)
   displayScene.add(displayQuad)
   const screenCanvas=document.createElement('canvas');screenCanvas.width=w;screenCanvas.height=h
-  const screenTexture=new CanvasTexture(screenCanvas);screenTexture.colorSpace=SRGBColorSpace
+  const screenTexture=new CanvasTexture(screenCanvas);screenTexture.colorSpace=NoColorSpace
   const hudCanvas=document.createElement('canvas');hudCanvas.width=w;hudCanvas.height=h
   const hudTexture=new CanvasTexture(hudCanvas);hudTexture.colorSpace=SRGBColorSpace
   return {w,h,raw,before,after,output,world,camera,observer,quad,shader,post,ortho,displayScene,displayMaterial,displayQuad,screenCanvas,screenTexture,hudCanvas,hudTexture}
@@ -102,11 +104,7 @@ function pngFromPixels(pixels:Uint8Array,w:number,h:number){
   const ctx=canvas.getContext('2d')
   if(!ctx)throw Error('No se pudo preparar el archivo de fotografía.')
   const image=ctx.createImageData(w,h)
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const a=((h-1-y)*w+x)*4,b=(y*w+x)*4
-    for(let c=0;c<3;c++){const linear=pixels[a+c]/255;image.data[b+c]=Math.round(255*(linear<=.0031308?12.92*linear:1.055*Math.pow(linear,1/2.4)-.055))}
-    image.data[b+3]=255
-  }
+  image.data.set(photoPixelsToCanvas(pixels,w,h))
   ctx.putImageData(image,0,0)
   return canvas.toDataURL('image/png')
 }
@@ -133,7 +131,7 @@ export function LiveCapture(props:Props){
   useEffect(()=>{
     if(!props.photo){setReviewTexture(undefined);return}
     let active=true
-    const t=new TextureLoader().load(props.photo,tex=>{if(active){tex.colorSpace=SRGBColorSpace;setReviewTexture(tex)}else tex.dispose()})
+    const t=new TextureLoader().load(props.photo,tex=>{if(active){tex.colorSpace=NoColorSpace;setReviewTexture(tex)}else tex.dispose()})
     return ()=>{active=false;t.dispose()}
   },[props.photo])
   const menuKey=props.menuText.join('|')
@@ -214,7 +212,7 @@ export function LiveCapture(props:Props){
     const display=!props.powered?p.screenTexture:props.screenMode==='menu'?p.screenTexture:props.screenMode==='playback'?(reviewTexture??p.screenTexture):p.output.texture
     state.gl.setRenderTarget(null)
     if(props.view==='finder'){
-      p.displayMaterial.map=display
+      p.displayMaterial.uniforms.photo.value=display
       const aspect=state.size.width/Math.max(1,state.size.height)
       const ratio=p.w/p.h
       p.displayQuad.scale.set(Math.min(1,ratio/aspect),Math.min(1,aspect/ratio),1)

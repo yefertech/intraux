@@ -114,6 +114,18 @@ try {
     await page.getByRole('button',{name:'ISO',exact:true}).click()
     await page.getByRole('button',{name:'ISO 400',exact:true}).click()
     await page.getByRole('button',{name:'P · Programa automático',exact:true}).click()
+    // Compara el visor real (sin HUD) con el PNG; detecta una conversión
+    // gamma duplicada incluso si ambas imágenes tienen las dimensiones correctas.
+    let liveReference
+    if(width===1440){
+      const frame=await page.locator('.finder-frame').boundingBox()
+      assert.ok(frame)
+      const hide=await page.addStyleTag({content:'.finder-interaction,.sim-position,.sim-movement,.sim-notice,.shutter-flash{visibility:hidden!important}'})
+      try{
+        const clip={x:Math.ceil(frame.x)+2,y:Math.ceil(frame.y)+2,width:Math.floor(frame.width)-4,height:Math.floor(frame.height)-4}
+        liveReference='data:image/png;base64,'+(await page.screenshot({clip,timeout:60000})).toString('base64')
+      }finally{await hide.evaluate(el=>el.remove())}
+    }
     await page.getByRole('button',{name:'Disparar fotografía'}).click()
     await page.waitForFunction(()=>document.querySelector('.sim-shutter')?.textContent?.includes('Disparar'),null,{timeout:60000})
     await page.getByRole('button',{name:'Galería',exact:true}).click()
@@ -127,6 +139,26 @@ try {
       return {width:img.naturalWidth,height:img.naturalHeight,colors:colors.size}
     })
     assert.ok(imageStats.width===960&&imageStats.height===640&&imageStats.colors>8,JSON.stringify(imageStats))
+    if(liveReference){
+      const fidelity=await page.locator('.sim-review').evaluate(async (img,reference)=>{
+        const source=new Image();source.src=reference
+        await Promise.all([source.decode(),img.decode()])
+        const canvas=document.createElement('canvas');canvas.width=48;canvas.height=32
+        const ctx=canvas.getContext('2d')
+        ctx.drawImage(source,0,0,48,32);const a=ctx.getImageData(0,0,48,32).data
+        ctx.clearRect(0,0,48,32);ctx.drawImage(img,0,0,48,32);const b=ctx.getImageData(0,0,48,32).data
+        const diffs=[];let signed=0
+        for(let y=2;y<30;y++)for(let x=2;x<46;x++){
+          const i=(y*48+x)*4
+          let d=0;for(let k=0;k<3;k++){d+=Math.abs(a[i+k]-b[i+k]);signed+=b[i+k]-a[i+k]}
+          diffs.push(d/3)
+        }
+        diffs.sort((a,b)=>a-b)
+        return {median:diffs[Math.floor(diffs.length/2)],brightnessDelta:signed/(diffs.length*3)}
+      },liveReference)
+      assert.ok(fidelity.median<10&&Math.abs(fidelity.brightnessDelta)<10,'El PNG no conserva los colores del visor: '+JSON.stringify(fidelity))
+      console.log('Fidelidad visor/PNG',JSON.stringify(fidelity))
+    }
     if(width===1440){
       const beforeImage=await page.locator('.sim-review').getAttribute('src')
       await page.getByRole('button',{name:'Captura',exact:true}).click()

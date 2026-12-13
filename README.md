@@ -47,3 +47,7 @@ npm run test:responsive
 La comprobación Chromium cubre 1440×900, 768×1024, 390×844 y 320×720, tipografía cargada, controles, navegación, despiece, apertura y desbordamientos horizontales. Genera capturas en test-results/responsive. No sustituye las pruebas en dispositivos físicos.
 
 La miniatura del catálogo se obtiene del modelo 3D ensamblado con una cámara ortográfica independiente y reutiliza el contexto WebGL de la portada. Se genera una sola vez en memoria por visita; el SVG local sirve de respaldo si no se puede capturar. No se añaden dependencias ni visores permanentes.
+
+## Mesa de estudio y cuaderno de campo
+
+En escritorio (desde 851 px), el laboratorio se ajusta a la altura dinámica del navegador: visor, bandeja de once piezas y controles quedan en la misma pantalla. El cuaderno tiene desplazamiento interno para conservar la lectura a alturas reducidas. En móvil se conserva la distribución vertical. Cada pieza contiene función, mecanismo, ejemplo práctico, sugerencia de observación y vínculos a piezas relacionadas; se distingue lo que ya simula el modelo de lo que se explica como concepto.

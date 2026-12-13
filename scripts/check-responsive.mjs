@@ -15,7 +15,7 @@ try {
     await new Promise(r=>setTimeout(r,500))
   }
   browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
-  for(const [width,height] of [[1440,900],[768,1024],[390,844],[320,720]]){
+  for(const [width,height] of [[1440,900],[1366,650],[1024,600],[768,1024],[390,844],[320,720]]){
     const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:width<521,hasTouch:width<851})
     const page=await context.newPage()
     const errors=[]
@@ -36,9 +36,21 @@ try {
       assert.ok(metrics.canvas>200,`${label} canvas too small`)
       assert.ok(metrics.face&&metrics.title.includes('Google Sans'),`${label} font not loaded`)
       assert.ok(fontResponses.some(s=>s===200||s===304),label+' local font request missing')
-      assert.equal(await page.locator('.scene-error').count(),0,label+' WebGL fallback: '+await page.locator('.scene-error').allTextContents()+' errors: '+errors.join('; '))
+      assert.equal(await page.locator('.scene-error').filter({visible:true}).count(),0,label+' WebGL fallback: '+await page.locator('.scene-error').allTextContents()+' errors: '+errors.join('; '))
       assert.deepEqual(errors,[])
       console.log(label,JSON.stringify(metrics))
+    }
+    async function verifyWorkbench(){
+      if(width<851)return
+      const layout=await page.evaluate(()=>{
+        const rect=selector=>document.querySelector(selector).getBoundingClientRect()
+        const controls=rect('.lab-controls'),tray=rect('.parts-panel'),view=rect('.viewport')
+        const parts=[...document.querySelectorAll('.part')].map(el=>el.getBoundingClientRect())
+        return {height:innerHeight,document:document.documentElement.scrollHeight,bottom:controls.bottom,trayBottom:tray.bottom,viewHeight:view.height,partsVisible:parts.every(p=>p.left>=0&&p.right<=innerWidth+1&&p.top>=0&&p.bottom<=innerHeight+1)}
+      })
+      assert.ok(layout.document<=layout.height+1,JSON.stringify(layout))
+      assert.ok(layout.bottom<=layout.height+1&&layout.trayBottom<=layout.height+1,JSON.stringify(layout))
+      assert.ok(layout.viewHeight>=200&&layout.partsVisible,JSON.stringify(layout))
     }
     await page.goto(origin,{waitUntil:'networkidle'})
     await page.screenshot({path:`${output}/${width}-home.png`,fullPage:true})
@@ -57,15 +69,22 @@ try {
     await page.waitForURL('**/experience/camera')
     await page.screenshot({path:`${output}/${width}-lab.png`,fullPage:true})
     await verify(`${width} lab`)
+    await verifyWorkbench()
     await page.screenshot({path:`${output}/${width}-lab.png`,fullPage:true})
     await page.getByRole('button',{name:/Desensamblar/}).click()
     assert.equal(await page.locator('#assembly').inputValue(),'100')
     await page.getByRole('button',{name:/Sensor CMOS/}).click()
     assert.equal(await page.getByRole('button',{name:/Sensor CMOS/}).getAttribute('aria-pressed'),'true')
-    await page.getByRole('button',{name:/Óptica/}).filter({has:page.locator('svg')}).last().click()
+    await page.getByRole('button',{name:'Mecanismo',exact:true}).click()
+    await page.getByText('Cómo funciona',{exact:true}).waitFor({state:'visible'})
+    await page.getByRole('button',{name:'En práctica',exact:true}).click()
+    await page.getByText('Ejemplo fotográfico',{exact:true}).waitFor({state:'visible'})
+    await verifyWorkbench()
+    await page.getByRole('button',{name:'Óptica',exact:true}).click()
     await page.locator('#aperture').selectOption('8')
     assert.equal(await page.locator('.optics-value').textContent(),'f/8')
     await verify(`${width} optics`)
+    await verifyWorkbench()
     await context.close()
   }
 } finally {

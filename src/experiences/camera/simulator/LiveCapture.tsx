@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal, useFrame, useThree } from '@react-three/fiber'
-import { CanvasTexture, DepthTexture, HalfFloatType, MathUtils, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Raycaster, Scene as ThreeScene, ShaderMaterial, SRGBColorSpace, TextureLoader, UnsignedByteType, Vector2, Vector3, WebGLRenderTarget } from 'three'
+import { CanvasTexture, DepthTexture, HalfFloatType, MathUtils, Group, Quaternion, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Raycaster, Scene as ThreeScene, ShaderMaterial, SRGBColorSpace, TextureLoader, UnsignedByteType, Vector2, Vector3, WebGLRenderTarget } from 'three'
 import type { Texture } from 'three'
 import { CameraModel } from '../CameraModel'
 import type { PhysicalCameraActions } from '../CameraModel'
+import { drawFirmware } from './Firmware'
+import { drawGlyph } from './InstrumentIcons'
+import type { MenuPage } from './Firmware'
 import { World, animateWorld } from './World'
-import { lenses, resolveExposure, scenarios, shutterLabel, verticalFov } from './photography'
+import { lenses, resolveExposure, scenarios, shutterLabel, verticalFov, opticalDirection, observerOffset } from './photography'
 import type { SceneId, Settings } from './photography'
 
 export interface Pose {x:number;y:number;z:number;yaw:number;pitch:number}
@@ -16,7 +19,7 @@ interface Props{
   settings:Settings; scenario:SceneId; pose:Pose; view:'finder'|'body'; powered:boolean; screenMode:ScreenMode;
   captureId:number; focusRequest:FocusRequest|null; onFocus:(distance:number)=>void;
   onCapture:(image:string)=>void; onError:(message:string)=>void; actions:PhysicalCameraActions;
-  photo?:string; menuText:string[]; dialAngle:number; pressed:boolean;
+  photo?:string; menuText:string[]; dialAngle:number; pressed:boolean; observerAngle:number; menuSelection:number; menuPage:MenuPage;
 }
 
 const fragment=`
@@ -38,7 +41,7 @@ varying vec2 vUv;
 float random(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float distanceAt(vec2 uv){
   float depth=texture2D(depthMap,uv).r;
-  return (.1*120.0)/(120.0-depth*(120.0-.1));
+  return (.1*300.0)/(300.0-depth*(300.0-.1));
 }
 vec3 sampleColor(vec2 uv){
   vec3 center=texture2D(image0,uv).rgb;
@@ -72,7 +75,8 @@ function createPipeline(floatTargets:boolean){
   const after=new WebGLRenderTarget(w,h,{type:floatTargets?HalfFloatType:UnsignedByteType})
   const output=new WebGLRenderTarget(w,h,{depthBuffer:false})
   const world=new ThreeScene()
-  const camera=new PerspectiveCamera(38,w/h,.1,120)
+  const camera=new PerspectiveCamera(38,w/h,.1,300)
+  const observer=new PerspectiveCamera(49,1,.025,300)
   const quad=new PlaneGeometry(2,2)
   const shader=new ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,depthTest:false,depthWrite:false,toneMapped:false,uniforms:{
     image0:{value:raw.texture},image1:{value:before.texture},image2:{value:after.texture},depthMap:{value:raw.depthTexture},
@@ -91,7 +95,7 @@ function createPipeline(floatTargets:boolean){
   const screenTexture=new CanvasTexture(screenCanvas);screenTexture.colorSpace=SRGBColorSpace
   const hudCanvas=document.createElement('canvas');hudCanvas.width=w;hudCanvas.height=h
   const hudTexture=new CanvasTexture(hudCanvas);hudTexture.colorSpace=SRGBColorSpace
-  return {w,h,raw,before,after,output,world,camera,quad,shader,post,ortho,displayScene,displayMaterial,displayQuad,screenCanvas,screenTexture,hudCanvas,hudTexture}
+  return {w,h,raw,before,after,output,world,camera,observer,quad,shader,post,ortho,displayScene,displayMaterial,displayQuad,screenCanvas,screenTexture,hudCanvas,hudTexture}
 }
 function pngFromPixels(pixels:Uint8Array,w:number,h:number){
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
@@ -115,6 +119,11 @@ export function LiveCapture(props:Props){
   const lastFocus=useRef(0)
   const raycaster=useMemo(()=>new Raycaster(),[])
   const direction=useMemo(()=>new Vector3(),[])
+  const body=useRef<Group>(null)
+  const axisFlip=useMemo(()=>new Quaternion().setFromAxisAngle(new Vector3(0,1,0),Math.PI),[])
+  const offset=useMemo(()=>new Vector3(),[])
+  const followYaw=useRef(props.pose.yaw)
+  const followAngle=useRef(props.observerAngle)
   const time=useRef(0)
   const lastRender=useRef(-1)
   const sceneInfo=scenarios.find(s=>s.id===props.scenario)??scenarios[0]
@@ -122,7 +131,7 @@ export function LiveCapture(props:Props){
   const exposure=resolveExposure(props.settings,sceneInfo.ev)
   useEffect(()=>()=>{p.raw.dispose();p.before.dispose();p.after.dispose();p.output.dispose();p.quad.dispose();p.shader.dispose();p.displayMaterial.dispose();p.screenTexture.dispose();p.hudTexture.dispose()},[p])
   useEffect(()=>{
-    if(!props.photo)return
+    if(!props.photo){setReviewTexture(undefined);return}
     let active=true
     const t=new TextureLoader().load(props.photo,tex=>{if(active){tex.colorSpace=SRGBColorSpace;setReviewTexture(tex)}else tex.dispose()})
     return ()=>{active=false;t.dispose()}
@@ -130,15 +139,9 @@ export function LiveCapture(props:Props){
   const menuKey=props.menuText.join('|')
   useEffect(()=>{
     const ctx=p.screenCanvas.getContext('2d');if(!ctx)return
-    ctx.fillStyle='#111816';ctx.fillRect(0,0,p.w,p.h)
-    if(props.powered){
-      ctx.fillStyle='#d2e7c4';ctx.font='600 46px sans-serif';ctx.fillText('INTRA M–01',44,82)
-      ctx.fillStyle='#e9efe7';ctx.font='36px sans-serif'
-      const lines=menuKey.split('|')
-      lines.forEach((line,i)=>ctx.fillText(line,44,158+i*64,p.w-88))
-    }
+    drawFirmware(ctx,p.w,p.h,menuKey.split('|'),props.powered,props.menuPage,props.menuSelection,props.screenMode==='playback')
     p.screenTexture.needsUpdate=true
-  },[p,props.powered,menuKey])
+  },[p,props.powered,menuKey,props.menuPage,props.menuSelection,props.screenMode])
   useEffect(()=>{
     const ctx=p.hudCanvas.getContext('2d');if(!ctx)return
     ctx.clearRect(0,0,p.w,p.h)
@@ -146,8 +149,8 @@ export function LiveCapture(props:Props){
     ctx.font='600 30px sans-serif';ctx.fillStyle='#ecf4e7';ctx.textBaseline='middle'
     ctx.fillText(props.settings.mode+'  '+(props.settings.autofocus?'AF':'MF'),26,30)
     ctx.textAlign='center';ctx.fillText(props.settings.focal+' mm',p.w/2,30)
-    ctx.textAlign='right';ctx.fillText('3:2',p.w-26,30)
-    ctx.textAlign='left';ctx.fillText(shutterLabel(exposure.shutter)+'    F'+exposure.aperture+'    ISO '+props.settings.iso,26,p.h-30)
+    ctx.textAlign='right';ctx.fillText('3:2',p.w-82,30);drawGlyph(ctx,'battery',p.w-63,10,40,'#c4ed9a')
+    ctx.textAlign='left';drawGlyph(ctx,'shutter',24,p.h-47,34,'#c4ed9a');ctx.fillText(shutterLabel(exposure.shutter)+'    F'+exposure.aperture+'    ISO '+props.settings.iso,69,p.h-30)
     ctx.textAlign='right';ctx.fillText(props.settings.whiteBalance+' K',p.w-26,p.h-30)
     ctx.textAlign='left';ctx.lineWidth=2
     if(props.settings.grid){
@@ -163,25 +166,28 @@ export function LiveCapture(props:Props){
     time.current+=Math.min(delta,.1)
     const {pose,settings,scenario,focusRequest}=props
     p.camera.position.set(pose.x,pose.y,pose.z)
-    direction.set(Math.sin(pose.yaw)*Math.cos(pose.pitch),Math.sin(pose.pitch),-Math.cos(pose.yaw)*Math.cos(pose.pitch))
+    direction.set(...opticalDirection(pose.yaw,pose.pitch))
     p.camera.lookAt(direction.add(p.camera.position))
     p.camera.fov=verticalFov(settings.focal)
     p.camera.updateProjectionMatrix();p.camera.updateMatrixWorld(true)
+    if(body.current)body.current.quaternion.copy(p.camera.quaternion).multiply(axisFlip)
+    const sky=p.world.getObjectByName('celestial-sky');if(sky)sky.position.copy(p.camera.position)
     if(focusRequest&&focusRequest.id!==lastFocus.current){
       lastFocus.current=focusRequest.id
       raycaster.setFromCamera(new Vector2(focusRequest.x,focusRequest.y),p.camera)
       p.world.updateMatrixWorld(true)
-      const hit=raycaster.intersectObjects(p.world.children,true).find(h=>h.distance>.2)
+      const hit=raycaster.intersectObjects(p.world.children,true).find(h=>h.distance>.2&&h.object.name!=='sky-dome')
       if(hit)props.onFocus(MathUtils.clamp(-p.camera.worldToLocal(hit.point.clone()).z,.5,100))
+      else props.onFocus(100)
     }
     const shooting=props.powered&&props.captureId!==lastCapture.current
-    const interval=props.view==='body'?1/20:1/30
+    const interval=props.view==='body'?1/24:1/30
     if(props.powered&&(shooting||time.current-lastRender.current>=interval)){
       lastRender.current=time.current
       const renderer=state.gl
       const previous=renderer.getRenderTarget()
       try{
-        const t=time.current, motion=exposure.shutter>=1/30
+        const t=time.current, motion=scenario!=='astro'&&exposure.shutter>=1/30
         animateWorld(p.world,scenario,t)
         renderer.setRenderTarget(p.raw);renderer.render(p.world,p.camera)
         if(motion){
@@ -211,14 +217,40 @@ export function LiveCapture(props:Props){
       const ratio=p.w/p.h
       p.displayQuad.scale.set(Math.min(1,ratio/aspect),Math.min(1,aspect/ratio),1)
       state.gl.render(p.displayScene,p.ortho)
-    }else state.gl.render(state.scene,state.camera)
+    }else{
+      // La cámara de observación y la óptica comparten el mundo, pero no el encuadre.
+      // El cuerpo se dibuja en una segunda pasada para no fotografiarse a sí mismo.
+      const aspect=state.size.width/Math.max(1,state.size.height)
+      followYaw.current=MathUtils.damp(followYaw.current,pose.yaw,3.8,delta)
+      followAngle.current=MathUtils.damp(followAngle.current,props.observerAngle,7,delta)
+      offset.set(...observerOffset(followYaw.current,followAngle.current,aspect<1?1.7:1.35))
+      const bodyCamera=state.camera
+      if(bodyCamera instanceof PerspectiveCamera){
+        bodyCamera.position.copy(offset).multiplyScalar(5.6)
+        bodyCamera.lookAt(0,.14,0)
+        bodyCamera.fov=49;bodyCamera.aspect=aspect
+        bodyCamera.updateProjectionMatrix();bodyCamera.updateMatrixWorld(true)
+        p.observer.position.copy(p.camera.position).add(offset)
+        p.observer.quaternion.copy(bodyCamera.quaternion)
+        p.observer.aspect=aspect;p.observer.fov=bodyCamera.fov
+        p.observer.updateProjectionMatrix();p.observer.updateMatrixWorld(true)
+        const clear=state.gl.autoClear
+        try{
+          state.gl.autoClear=true
+          state.gl.render(p.world,p.observer)
+          state.gl.autoClear=false
+          state.gl.clearDepth()
+          state.gl.render(state.scene,bodyCamera)
+        }finally{state.gl.autoClear=clear}
+      }else state.gl.render(state.scene,state.camera)
+    }
   },1)
   const display=!props.powered?p.screenTexture:props.screenMode==='menu'?p.screenTexture:props.screenMode==='playback'?(reviewTexture??p.screenTexture):p.output.texture
   return <>
     {createPortal(<World id={props.scenario}/>,p.world)}
-    <CameraModel progress={0} selected={null} screenTexture={display} screenOverlay={props.powered&&props.screenMode==='live'?p.hudTexture:undefined} actions={props.actions}
+    <group ref={body}><CameraModel progress={0} selected={null} screenTexture={display} screenOverlay={props.powered&&props.screenMode==='live'?p.hudTexture:undefined} actions={props.actions}
       fNumber={exposure.aperture} lensLabel={lens.name} lensLength={settingsLensLength(props.settings.focal)}
-      modeAngle={['M','A','S','P'].indexOf(props.settings.mode)*Math.PI/2} dialAngle={props.dialAngle} pressed={props.pressed} powered={props.powered}/>
+      modeAngle={['M','A','S','P'].indexOf(props.settings.mode)*Math.PI/2} dialAngle={props.dialAngle} pressed={props.pressed} powered={props.powered}/></group>
   </>
 }
 function settingsLensLength(focal:number){return MathUtils.clamp(.85+(focal-24)/80,.85,1.65)}

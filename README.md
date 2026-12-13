@@ -65,3 +65,11 @@ Cinco escenarios 3D procedurales (atardecer, playa, ciudad diurna/nocturna y est
 El motor usa un único contexto WebGL, una escena de entorno separada y render targets. El desenfoque por distancia se aproxima con el búfer de profundidad y el círculo de confusión; el movimiento se estima mediante tres muestras temporales cuando corresponde. El ruido, exposición y balance de blancos son aproximaciones didácticas, no una reproducción calibrada del sensor ni un trazado físico completo de lentes. Los escenarios son estilizados, no panoramas fotográficos. El sonido de disparo es sintetizado. El cuerpo no emula el firmware de ningún fabricante, no implementa vídeo, RAW ni todos los mecanismos físicos de una cámara comercial.
 
 La LCD posterior también presenta sus propios indicadores de apertura, velocidad, ISO, focal, balance de blancos, enfoque y rejilla; se dibujan en una capa separada y no quedan incorporados en los PNG.
+
+### Experiencia de cámara en escena
+
+El cuerpo y el visor comparten una posición y orientación óptica. En la vista Cámara, arrastra para apuntar y utiliza WASD, la rueda o los botones para desplazarte; Q/E o +/− cambian la altura. Los botones «Ver el cuerpo» giran únicamente la cámara de observación, sin modificar la fotografía. El fondo se renderiza desde una perspectiva externa en el mismo entorno y el cuerpo se compone en una segunda pasada: no aparece en su propia captura. Esta composición no implementa todavía oclusiones ni colisiones físicas entre el cuerpo y el entorno.
+
+Se añadió Luna y estrellas, un cielo procedural envolvente, una luna con textura de cráteres ilustrativa y un zoom 70–200 mm f/4. Este escenario inicia con ajustes orientativos de poca luz y enfoque lejano. La representación celeste no es un mapa astronómico real ni una simulación calibrada de las magnitudes estelares. Se ampliaron las velocidades de obturación hasta 15 s (la exposición sigue siendo una simulación, no una espera física de 15 s). Los entornos usan superficies texturizadas, agua animada, relieves y detalles adicionales.
+
+El firmware utiliza los mismos iconos vectoriales que los controles gráficos. En MENU, el dial recorre las tres opciones de una página y continúa en la siguiente; OK modifica la opción resaltada. En la interfaz, los botones gráficos reemplazan todos los selectores nativos del modo Probar.

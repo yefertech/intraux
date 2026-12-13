@@ -9,10 +9,14 @@ import type { FocusRequest, Pose, ScreenMode } from './LiveCapture'
 import { apertures, changeLens, cycleValue, defaultSettings, isoValues, lenses, resolveExposure, scenarios, shutterLabel, shutterSpeeds } from './photography'
 import type { ExposureMode, LensId, SceneId, Settings } from './photography'
 import type { PhysicalCameraActions } from '../CameraModel'
+import { InstrumentIcon } from './InstrumentIcons'
+import type { Glyph } from './InstrumentIcons'
+import { InstrumentPicker } from './InstrumentPicker'
+import { firmwarePages } from './Firmware'
+import type { MenuPage } from './Firmware'
 import './simulator.css'
 
 type StudyMode='explore'|'anatomy'|'optics'
-type MenuPage='capture'|'display'|'system'
 interface Photo {id:number;image:string;scene:string;focal:number;aperture:number;shutter:number;iso:number}
 // Conserva los ajustes y fotografías al volver a los otros modos del laboratorio.
 let sessionSettings:Settings={...defaultSettings}
@@ -33,11 +37,14 @@ export function CameraSimulator({brand,onExit}:{brand:ReactNode;onExit:(mode:Stu
   const reduced=useReducedMotion()
   const [settings,setSettings]=useState<Settings>(()=>({...sessionSettings}))
   const [scenario,setScenario]=useState<SceneId>(sessionScene)
-  const [pose,setPose]=useState<Pose>({...initialPose})
+  const [pose,setPose]=useState<Pose>(()=>({...initialPose,pitch:sessionScene==='astro'?.16:0,yaw:sessionScene==='astro'?.1:0}))
   const [view,setView]=useState<'finder'|'body'>('finder')
   const [powered,setPowered]=useState(true)
   const [screenMode,setScreenMode]=useState<ScreenMode>('live')
   const [menuPage,setMenuPage]=useState<MenuPage>('capture')
+  const [menuSelection,setMenuSelection]=useState(0)
+  const [observerAngle,setObserverAngle]=useState(0)
+  const bodyClickBlocked=useRef(0)
   const [dialTarget,setDialTarget]=useState<'aperture'|'shutter'|'iso'>('aperture')
   const [dialAngle,setDialAngle]=useState(0)
   const [photos,setPhotos]=useState<Photo[]>(()=>sessionPhotos)
@@ -80,11 +87,11 @@ export function CameraSimulator({brand,onExit}:{brand:ReactNode;onExit:(mode:Stu
     setFocusPoint({x:(x+1)*50,y:(1-y)*50})
   }
   function focusResult(distance:number){patch({focus:Math.round(distance*10)/10,autofocus:true});notify('Enfoque · '+distance.toFixed(1)+' m')}
-  function chooseScene(id:SceneId){stopTimer();setScenario(id);setPose({...initialPose});setFocusPoint(null);setScreenMode('live');setSettings(s=>({...s,focus:8}));notify(scenarios.find(s=>s.id===id)?.name??'Escenario')}
+  function chooseScene(id:SceneId){stopTimer();setScenario(id);setPose({...initialPose,pitch:id==='astro'?.16:0,yaw:id==='astro'?.1:0});setObserverAngle(0);setFocusPoint(null);setFocusRequest(null);setScreenMode('live');setSettings(s=>id==='astro'?{...s,mode:'M',aperture:lens.aperture,shutter:1/2,iso:800,focus:100,autofocus:false,whiteBalance:4500}:{...s,focus:8,autofocus:true});notify(scenarios.find(s=>s.id===id)?.name??'Escenario')}
   function move(forward:number,side:number,vertical=0){
     setPose(p=>({...p,x:clamp(p.x+Math.sin(p.yaw)*forward+Math.cos(p.yaw)*side,-18,18),z:clamp(p.z-Math.cos(p.yaw)*forward+Math.sin(p.yaw)*side,-15,20),y:clamp(p.y+vertical,.65,5)}))
   }
-  function pan(dx:number,dy:number){setPose(p=>({...p,yaw:p.yaw-dx*.004,pitch:clamp(p.pitch+dy*.004,-1.12,1.12)}))}
+  function pan(dx:number,dy:number){setPose(p=>({...p,yaw:p.yaw-dx*.004,pitch:clamp(p.pitch+dy*.004,-1.42,1.42)}))}
   function togglePower(){
     if(powered){stopTimer();setBusy(false);setPressed(false);if(shutterTimer.current)clearTimeout(shutterTimer.current)}
     setPowered(!powered);setScreenMode('live');notify(powered?'Cámara apagada':'Cámara encendida')
@@ -110,7 +117,7 @@ export function CameraSimulator({brand,onExit}:{brand:ReactNode;onExit:(mode:Stu
     setPhotos(items=>[photo,...items].slice(0,12));setReviewId(photo.id);setBusy(false);notify('Fotografía guardada')
   }
   function captureError(message:string){setBusy(false);notify(message)}
-  function toggleMenu(){if(powered)setScreenMode(s=>s==='menu'?'live':'menu')}
+  function toggleMenu(){if(powered){setMenuSelection(0);setScreenMode(s=>s==='menu'?'live':'menu')}}
   function togglePlayback(){if(powered)setScreenMode(s=>s==='playback'?'live':'playback')}
   function nextReview(step:number){
     if(!photos.length)return
@@ -128,7 +135,7 @@ export function CameraSimulator({brand,onExit}:{brand:ReactNode;onExit:(mode:Stu
   function turnDial(){
     if(!powered)return
     setDialAngle(a=>a+Math.PI/6)
-    if(screenMode==='menu'){setMenuPage(p=>menuPages[(menuPages.indexOf(p)+1)%3]);return}
+    if(screenMode==='menu'){if(menuSelection===2){setMenuPage(p=>menuPages[(menuPages.indexOf(p)+1)%3]);setMenuSelection(0)}else setMenuSelection(i=>i+1);return}
     if(screenMode==='playback'){nextReview(1);return}
     if(dialTarget==='iso'||settings.mode==='P')patch({iso:cycleValue(isoValues,settings.iso)})
     else if(settings.mode==='S'||(settings.mode==='M'&&dialTarget==='shutter'))patch({shutter:cycleValue(shutterSpeeds,settings.shutter)})
@@ -137,18 +144,27 @@ export function CameraSimulator({brand,onExit}:{brand:ReactNode;onExit:(mode:Stu
   function confirm(){
     if(!powered)return
     if(screenMode==='menu'){
-      if(menuPage==='capture')cycleMode()
-      else if(menuPage==='display')patch({grid:!settings.grid})
-      else patch({sound:!settings.sound})
+      if(menuPage==='capture'){
+        if(menuSelection===0)cycleMode()
+        else if(menuSelection===1)patch({timer:[0,2,5,10][([0,2,5,10].indexOf(settings.timer)+1)%4]})
+        else setDialTarget(t=>({aperture:'shutter',shutter:'iso',iso:'aperture'} as const)[t])
+      }else if(menuPage==='display'){
+        if(menuSelection===0)patch({grid:!settings.grid})
+        else if(menuSelection===1)setView(v=>v==='body'?'finder':'body')
+        else patch({autofocus:!settings.autofocus})
+      }else if(menuSelection===0)patch({sound:!settings.sound})
+      else if(menuSelection===1){setSettings({...defaultSettings});setDialTarget('aperture');notify('Ajustes restablecidos')}
+      else setScreenMode('playback')
     }else if(screenMode==='playback')setScreenMode('live')
     else focusAt()
   }
-  const actions:PhysicalCameraActions={
+  const rawActions:PhysicalCameraActions={
     shutter:requestCapture,mode:cycleMode,dial:turnDial,power:togglePower,menu:toggleMenu,confirm,playback:togglePlayback,
     display:()=>{if(powered)patch({grid:!settings.grid})},
-    focus:()=>{if(powered){if(settings.autofocus)focusAt();else patch({focus:settings.focus>=50?1:Math.min(50,settings.focus+1)})}},
+    focus:()=>{if(powered){if(settings.autofocus)focusAt();else patch({focus:settings.focus>=100?1:Math.min(100,settings.focus+1)})}},
     screen:()=>setView('finder'),
   }
+  const actions=Object.fromEntries(Object.entries(rawActions).map(([key,action])=>[key,()=>{if(performance.now()>=bodyClickBlocked.current)action()}])) as unknown as PhysicalCameraActions
   useEffect(()=>{
     function keys(e:KeyboardEvent){
       if((e.target as HTMLElement|null)?.closest('input,select,button,textarea,a,[contenteditable]')||e.repeat&&e.code==='Space')return
@@ -163,6 +179,8 @@ export function CameraSimulator({brand,onExit}:{brand:ReactNode;onExit:(mode:Stu
       else if(e.key==='ArrowUp'){e.preventDefault();pan(0,16)}
       else if(e.key==='ArrowDown'){e.preventDefault();pan(0,-16)}
       else if(e.key.toLowerCase()==='f')focusAt()
+      else if(e.key.toLowerCase()==='q')move(0,0,.3)
+      else if(e.key.toLowerCase()==='e')move(0,0,-.3)
     }
     window.addEventListener('keydown',keys);return()=>window.removeEventListener('keydown',keys)
   })
@@ -185,7 +203,21 @@ export function CameraSimulator({brand,onExit}:{brand:ReactNode;onExit:(mode:Stu
     }
     drag.current=null
   }
-  const menuText=screenMode==='menu'?['MENÚ · '+({capture:'Captura',display:'Pantalla',system:'Sistema'}[menuPage]),...(menuPage==='capture'?['Modo: '+settings.mode+' · '+modeNames[settings.mode],'Temporizador: '+settings.timer+' s','Dial: '+({aperture:'Apertura',shutter:'Velocidad',iso:'ISO'}[dialTarget])]:menuPage==='display'?['Rejilla: '+(settings.grid?'Activada':'Desactivada'),'Formato: 3:2','Vista en directo']:['Sonido: '+(settings.sound?'Activado':'Desactivado'),'Cámara M–01','Memoria de sesión: '+photos.length+'/12']),'DIAL: cambiar página  ·  OK: seleccionar']:screenMode==='playback'?['REPRODUCCIÓN',photos.length?photos.length+' fotografías':'Sin fotografías','Pulsa MENU o PLAY para volver']:['VISTA EN DIRECTO']
+  function bodyDown(e:ReactPointerEvent<HTMLDivElement>){
+    if(view!=='body'||e.button!==0)return
+    drag.current={x:e.clientX,y:e.clientY,distance:0}
+  }
+  function bodyMove(e:ReactPointerEvent<HTMLDivElement>){
+    if(view!=='body'||!drag.current)return
+    pointerMove(e)
+  }
+  function bodyEnd(){
+    if(view!=='body'||!drag.current)return
+    if(drag.current.distance>4)bodyClickBlocked.current=performance.now()+250
+    drag.current=null
+  }
+  const heading=((Math.round(pose.yaw*180/Math.PI)%360)+360)%360
+  const menuText=screenMode==='menu'?['MENÚ · '+({capture:'Captura',display:'Pantalla',system:'Sistema'}[menuPage]),...(menuPage==='capture'?['Modo: '+settings.mode+' · '+modeNames[settings.mode],'Temporizador: '+settings.timer+' s','Dial: '+({aperture:'Apertura',shutter:'Velocidad',iso:'ISO'}[dialTarget])]:menuPage==='display'?['Rejilla: '+(settings.grid?'Activada':'Desactivada'),'Vista: '+(view==='body'?'Cuerpo':'Visor'),'Enfoque: '+(settings.autofocus?'AF':'MF')]:['Sonido: '+(settings.sound?'Activado':'Desactivado'),'Restablecer: valores de fábrica','Galería: '+photos.length+'/12 fotografías']),'DIAL: cambiar página  ·  OK: seleccionar']:screenMode==='playback'?['REPRODUCCIÓN',photos.length?photos.length+' fotografías':'Sin fotografías','Pulsa MENU o PLAY para volver']:['VISTA EN DIRECTO']
   const meter=clamp(exposure.meter,-3,3)
   const live=powered&&screenMode==='live'
   return <main className="lab lab-workbench sim-lab">
@@ -194,7 +226,7 @@ export function CameraSimulator({brand,onExit}:{brand:ReactNode;onExit:(mode:Stu
       <section className="sim-stage" aria-label="Simulador fotográfico">
         <div className="sim-stage-bar"><div><span className="sim-live-dot" data-on={live}/><strong>{sceneInfo.name}</strong><span className="sim-stage-sub">{view==='finder'?'Visor digital':'Cuerpo de cámara'}</span></div><div className="sim-view-toggle"><button type="button" aria-pressed={view==='finder'} onClick={()=>setView('finder')}><Focus size={16}/> Visor</button><button type="button" aria-pressed={view==='body'} onClick={()=>setView('body')}><Camera size={16}/> Cámara</button></div></div>
         <div className="sim-screen">
-          <div className="sim-canvas"><Scene rearView resetKey={resetKey} controlsEnabled={view==='body'}><LiveCapture settings={settings} scenario={scenario} pose={pose} view={view} powered={powered} screenMode={screenMode} captureId={captureId} focusRequest={focusRequest} onFocus={focusResult} onCapture={savePhoto} onError={captureError} actions={actions} photo={review?.image} menuText={menuText} dialAngle={dialAngle} pressed={pressed}/></Scene></div>
+          <div className="sim-canvas" data-view={view} onPointerDownCapture={bodyDown} onPointerMoveCapture={bodyMove} onPointerUpCapture={bodyEnd} onPointerLeave={bodyEnd} onPointerCancel={bodyEnd} onWheel={e=>{if(view==='body')move(e.deltaY<0?.6:-.6,0)}}><Scene rearView resetKey={resetKey} controlsEnabled={false}><LiveCapture settings={settings} scenario={scenario} pose={pose} view={view} powered={powered} screenMode={screenMode} captureId={captureId} focusRequest={focusRequest} onFocus={focusResult} onCapture={savePhoto} onError={captureError} actions={actions} photo={review?.image} menuText={menuText} dialAngle={dialAngle} pressed={pressed} observerAngle={observerAngle} menuSelection={menuSelection} menuPage={menuPage}/></Scene></div>
           {view==='finder'&&live&&<div className="finder-interaction" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={()=>{drag.current=null}} onWheel={e=>move(e.deltaY<0?.6:-.6,0)}>
             <div className="finder-frame">
               {settings.grid&&<div className="finder-thirds" aria-hidden="true"/>}
@@ -204,40 +236,41 @@ export function CameraSimulator({brand,onExit}:{brand:ReactNode;onExit:(mode:Stu
               <div className="focus-reticle" style={{left:(focusPoint?.x??50)+'%',top:(focusPoint?.y??50)+'%'}} aria-hidden="true"/>
             </div>
           </div>}
-          {view==='body'&&<div className="body-hint">Gira el cuerpo para usar los diales, disparador, MENU, OK, PLAY y DISP.</div>}
-          {view==='finder'&&live&&<div className="sim-movement" aria-label="Mover cámara"><button type="button" aria-label="Avanzar" onClick={()=>move(.65,0)}><ArrowUp size={17}/></button><button type="button" aria-label="Desplazar a la izquierda" onClick={()=>move(0,-.65)}><ArrowLeft size={17}/></button><button type="button" aria-label="Retroceder" onClick={()=>move(-.65,0)}><ArrowDown size={17}/></button><button type="button" aria-label="Desplazar a la derecha" onClick={()=>move(0,.65)}><ArrowRight size={17}/></button></div>}
+          {view==='body'&&<><div className="body-hint">Arrastra para orientar el objetivo · toca los controles físicos.</div><div className="sim-observer" aria-label="Ángulo de observación"><span>Ver el cuerpo</span><button type="button" aria-label="Observar lado izquierdo" onClick={()=>setObserverAngle(a=>a+Math.PI/4)}><ChevronLeft size={17}/></button><button type="button" aria-label="Observar pantalla posterior" onClick={()=>setObserverAngle(0)}><InstrumentIcon name="display" size={17}/></button><button type="button" aria-label="Observar lado derecho" onClick={()=>setObserverAngle(a=>a-Math.PI/4)}><ChevronRight size={17}/></button></div></>}
+          {live&&<div className="sim-movement" aria-label="Mover cámara"><button type="button" aria-label="Avanzar" onClick={()=>move(.65,0)}><ArrowUp size={17}/></button><button type="button" aria-label="Desplazar a la izquierda" onClick={()=>move(0,-.65)}><ArrowLeft size={17}/></button><button type="button" aria-label="Retroceder" onClick={()=>move(-.65,0)}><ArrowDown size={17}/></button><button type="button" aria-label="Desplazar a la derecha" onClick={()=>move(0,.65)}><ArrowRight size={17}/></button></div>}
           <AnimatePresence>{pressed&&!reduced&&<motion.div className="shutter-flash" initial={{opacity:.75}} animate={{opacity:0}} exit={{opacity:0}} transition={{duration:.16}}/>}{countdown>0&&<motion.div className="sim-countdown" key={countdown} initial={{opacity:0,scale:reduced?1:1.2}} animate={{opacity:1,scale:1}} exit={{opacity:0}}>{countdown}</motion.div>}</AnimatePresence>
+          {live&&<div className="sim-position" data-heading={heading} data-position={pose.x.toFixed(2)+','+pose.y.toFixed(2)+','+pose.z.toFixed(2)}><svg width="27" height="27" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" opacity=".6"/><g transform={'rotate('+heading+' 14 14)'}><path d="M14 3 18 17 14 14 10 17Z" fill="#c4ed9a"/></g></svg><span>{heading}° · {Math.round(pose.pitch*180/Math.PI)}°<small>X {pose.x.toFixed(1)} · Z {pose.z.toFixed(1)} m</small></span><div><button type="button" aria-label="Elevar cámara" onClick={()=>move(0,0,.3)}>+</button><button type="button" aria-label="Bajar cámara" onClick={()=>move(0,0,-.3)}>−</button></div></div>}
           <div className="sim-notice" aria-live="polite">{notice}</div>
         </div>
-        <div className="sim-stage-foot"><span>{view==='finder'?'Arrastra para mirar · toca para enfocar · WASD para desplazarte':'Selecciona los controles sobre el cuerpo 3D'}</span><button type="button" onClick={()=>{setPose({...initialPose});setFocusPoint(null);setResetKey(k=>k+1)}}><RotateCcw size={15}/> Restablecer vista</button></div>
+        <div className="sim-stage-foot"><span>{view==='finder'?'Arrastra para mirar · toca para enfocar · WASD para desplazarte':'Arrastra para apuntar · WASD para moverte · cambia el ángulo para ver los botones'}</span><button type="button" onClick={()=>{setPose({...initialPose,pitch:scenario==='astro'?.16:0,yaw:scenario==='astro'?.1:0});setObserverAngle(0);setFocusPoint(null);setResetKey(k=>k+1)}}><RotateCcw size={15}/> Restablecer vista</button></div>
       </section>
       <aside className="sim-panel" aria-label="Controles de la cámara">
         <div className="sim-device-head"><div><strong>M–01</strong><small>{powered?'Cámara encendida':'Cámara apagada'}</small></div><button type="button" aria-label={powered?'Apagar cámara':'Encender cámara'} title={powered?'Apagar cámara':'Encender cámara'} aria-pressed={powered} onClick={togglePower}><Power size={21}/></button></div>
         <div className="sim-device-tabs"><button type="button" aria-pressed={screenMode==='live'} disabled={!powered} onClick={()=>setScreenMode('live')}><Camera size={16}/> Captura</button><button type="button" aria-pressed={screenMode==='menu'} disabled={!powered} onClick={toggleMenu}><Menu size={16}/> Menú</button><button type="button" aria-pressed={screenMode==='playback'} disabled={!powered} onClick={togglePlayback}><Image size={16}/> Galería</button></div>
         <div className="sim-panel-reading">
-          <Parameter label="Escenario"><select aria-label="Escenario" value={scenario} onChange={e=>chooseScene(e.target.value as SceneId)}>{scenarios.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></Parameter>
+          <InstrumentPicker<SceneId> label="Escenario" icon={scenario} value={scenario} options={scenarios.map(s=>({value:s.id,label:s.name,icon:s.id,detail:s.id==='astro'?'Cielo profundo':undefined}))} onChange={chooseScene} wide/>
           <p className="sim-help">{sceneInfo.description}</p>
           {!powered?<p className="sim-off-text">Enciende la cámara para utilizar el visor y los controles.</p>:screenMode==='live'?<>
             <div className="sim-section-title"><span>Modo de exposición</span><small>{modeNames[settings.mode]}</small></div>
             <div className="exposure-modes">{exposureModes.map(m=><button type="button" key={m} aria-label={m+' · '+modeNames[m]} aria-pressed={settings.mode===m} onClick={()=>patch({mode:m})}>{m}</button>)}</div>
-            <Parameter label="Objetivo"><select aria-label="Objetivo" value={settings.lens} onChange={e=>setSettings(s=>changeLens(s,e.target.value as LensId))}>{lenses.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></Parameter>
+            <InstrumentPicker<LensId> label="Objetivo" icon="lens" value={settings.lens} options={lenses.map(l=>({value:l.id,label:l.name,icon:(l.id==='wide'?'wide':l.id==='tele'||l.id==='zoom'?'tele':'lens') as Glyph}))} onChange={id=>setSettings(s=>changeLens(s,id))} wide/>
             {lens.min!==lens.max&&<Parameter label="Distancia focal" value={settings.focal+' mm'}><input aria-label="Distancia focal" type="range" min={lens.min} max={lens.max} value={settings.focal} onChange={e=>patch({focal:Number(e.target.value)})}/></Parameter>}
             <div className="sim-param-grid">
-              <Parameter label="Apertura"><select aria-label="Apertura" value={exposure.aperture} disabled={settings.mode==='S'||settings.mode==='P'} onChange={e=>{patch({aperture:Number(e.target.value)});setDialTarget('aperture')}}>{apertures.filter(a=>a>=lens.aperture).map(a=><option key={a} value={a}>f/{a}</option>)}</select></Parameter>
-              <Parameter label="Velocidad"><select aria-label="Velocidad de obturación" value={exposure.shutter} disabled={settings.mode==='A'||settings.mode==='P'} onChange={e=>{patch({shutter:Number(e.target.value)});setDialTarget('shutter')}}>{shutterSpeeds.map(s=><option key={s} value={s}>{shutterLabel(s)}</option>)}</select></Parameter>
-              <Parameter label="Sensibilidad"><select aria-label="ISO" value={settings.iso} onChange={e=>{patch({iso:Number(e.target.value)});setDialTarget('iso')}}>{isoValues.map(i=><option key={i} value={i}>ISO {i}</option>)}</select></Parameter>
-              <Parameter label="Balance blancos"><select aria-label="Balance de blancos" value={settings.whiteBalance} onChange={e=>patch({whiteBalance:Number(e.target.value)})}>{[2800,3400,4500,5500,6500,7500].map(t=><option key={t} value={t}>{t} K</option>)}</select></Parameter>
+              <InstrumentPicker<number> label="Apertura" icon="aperture" value={exposure.aperture} disabled={settings.mode==='S'||settings.mode==='P'} options={apertures.filter(a=>a>=lens.aperture).map(a=>({value:a,label:'f/'+a}))} onChange={a=>{patch({aperture:a});setDialTarget('aperture')}}/>
+              <InstrumentPicker<number> label="Velocidad de obturación" icon="shutter" value={exposure.shutter} disabled={settings.mode==='A'||settings.mode==='P'} options={shutterSpeeds.map(s=>({value:s,label:shutterLabel(s)}))} onChange={s=>{patch({shutter:s});setDialTarget('shutter')}}/>
+              <InstrumentPicker<number> label="ISO" icon="iso" value={settings.iso} options={isoValues.map(i=>({value:i,label:'ISO '+i}))} onChange={i=>{patch({iso:i});setDialTarget('iso')}}/>
+              <InstrumentPicker<number> label="Balance de blancos" icon="wb" value={settings.whiteBalance} options={[2800,3400,4500,5500,6500,7500].map(t=>({value:t,label:t+' K',icon:t<4000?'wb':t>6000?'night':'sunset'}))} onChange={t=>patch({whiteBalance:t})}/>
             </div>
             <div className="sim-meter"><div className="sim-section-title"><span>Exposímetro</span><strong>{exposure.meter>0?'+':''}{exposure.meter.toFixed(1)} EV</strong></div><div className="meter-scale"><div className="meter-ticks"/><i style={{left:(meter+3)/6*100+'%'}}/></div><div className="meter-labels"><span>−3</span><span>0</span><span>+3</span></div></div>
             {settings.mode!=='M'&&<Parameter label="Compensación" value={settings.compensation.toFixed(1)+' EV'}><input aria-label="Compensación de exposición" type="range" min={-3} max={3} step={.5} value={settings.compensation} onChange={e=>patch({compensation:Number(e.target.value)})}/></Parameter>}
-            <div className="sim-focus-head"><span>Enfoque · {settings.focus.toFixed(1)} m</span><div><button type="button" aria-pressed={settings.autofocus} onClick={()=>{patch({autofocus:true});focusAt()}}>AF</button><button type="button" aria-pressed={!settings.autofocus} onClick={()=>patch({autofocus:false})}>MF</button></div></div>
-            {!settings.autofocus&&<Parameter label="Distancia de enfoque"><input aria-label="Distancia de enfoque" type="range" min={.5} max={50} step={.5} value={Math.min(settings.focus,50)} onChange={e=>patch({focus:Number(e.target.value)})}/></Parameter>}
+            <div className="sim-focus-head"><span>Enfoque · {settings.focus>=100?'∞':settings.focus.toFixed(1)+' m'}</span><div><button type="button" aria-pressed={settings.autofocus} onClick={()=>{patch({autofocus:true});focusAt()}}>AF</button><button type="button" aria-pressed={!settings.autofocus} onClick={()=>patch({autofocus:false})}>MF</button></div></div>
+            {!settings.autofocus&&<Parameter label="Distancia de enfoque"><input aria-label="Distancia de enfoque" type="range" min={.5} max={100} step={.5} value={Math.min(settings.focus,100)} onChange={e=>patch({focus:Number(e.target.value)})}/></Parameter>}
             <p className="sim-help">{settings.mode==='M'?'Ajusta apertura, velocidad e ISO hasta equilibrar la exposición.':settings.mode==='A'?'Tú eliges la apertura; la cámara ajusta la velocidad.':settings.mode==='S'?'Tú eliges la velocidad; la cámara ajusta la apertura.':'La cámara propone apertura y velocidad; puedes ajustar ISO y compensación.'}</p>
           </>:screenMode==='menu'?<>
-            <div className="sim-menu-tabs">{menuPages.map(p=><button key={p} type="button" aria-pressed={menuPage===p} onClick={()=>setMenuPage(p)}>{{capture:'Captura',display:'Pantalla',system:'Sistema'}[p]}</button>)}</div>
-            {menuPage==='capture'&&<><Parameter label="Modo"><select value={settings.mode} onChange={e=>patch({mode:e.target.value as ExposureMode})}>{exposureModes.map(m=><option key={m} value={m}>{m} · {modeNames[m]}</option>)}</select></Parameter><Parameter label="Temporizador"><select aria-label="Temporizador" value={settings.timer} onChange={e=>patch({timer:Number(e.target.value)})}>{[0,2,5,10].map(t=><option key={t} value={t}>{t?t+' segundos':'Desactivado'}</option>)}</select></Parameter><Parameter label="Función del dial"><select value={dialTarget} onChange={e=>setDialTarget(e.target.value as typeof dialTarget)}><option value="aperture">Apertura</option><option value="shutter">Velocidad</option><option value="iso">ISO</option></select></Parameter></>}
-            {menuPage==='display'&&<><button className="sim-menu-option" type="button" aria-pressed={settings.grid} onClick={()=>patch({grid:!settings.grid})}><Grid2X2 size={18}/> Rejilla de composición <strong>{settings.grid?'Sí':'No'}</strong></button><p className="sim-help">La cuadrícula divide el encuadre en tercios. No aparece en la fotografía.</p></>}
-            {menuPage==='system'&&<><button className="sim-menu-option" type="button" aria-pressed={settings.sound} onClick={()=>patch({sound:!settings.sound})}>Sonido de disparo <strong>{settings.sound?'Sí':'No'}</strong></button><button className="sim-menu-option" type="button" onClick={()=>{setSettings({...defaultSettings});setDialTarget('aperture');notify('Ajustes restablecidos')}}><RotateCcw size={16}/> Restablecer ajustes</button></>}
+            <div className="sim-menu-tabs">{firmwarePages.map(p=><button key={p.id} type="button" aria-pressed={menuPage===p.id} onClick={()=>{setMenuPage(p.id);setMenuSelection(0)}}><InstrumentIcon name={p.icon} size={16}/>{p.label}</button>)}</div>
+            {menuPage==='capture'&&<><InstrumentPicker<ExposureMode> label="Modo" icon="mode" value={settings.mode} options={exposureModes.map(m=>({value:m,label:m+' · '+modeNames[m]}))} onChange={mode=>patch({mode})} wide/><InstrumentPicker<number> label="Temporizador" icon="timer" value={settings.timer} options={[0,2,5,10].map(t=>({value:t,label:t?t+' segundos':'Desactivado'}))} onChange={timer=>patch({timer})} wide/><InstrumentPicker<'aperture'|'shutter'|'iso'> label="Función del dial" icon="dial" value={dialTarget} options={[{value:'aperture',label:'Apertura',icon:'aperture'},{value:'shutter',label:'Velocidad',icon:'shutter'},{value:'iso',label:'Sensibilidad ISO',icon:'iso'}]} onChange={setDialTarget} wide/></>}
+            {menuPage==='display'&&<><button className="sim-menu-option" type="button" aria-pressed={settings.grid} onClick={()=>patch({grid:!settings.grid})}><Grid2X2 size={18}/> Rejilla de composición <strong>{settings.grid?'Sí':'No'}</strong></button><button className="sim-menu-option" type="button" onClick={()=>setView(v=>v==='body'?'finder':'body')}><InstrumentIcon name="display"/> Vista de cámara <strong>{view==='body'?'Cuerpo':'Visor'}</strong></button><button className="sim-menu-option" type="button" aria-pressed={settings.autofocus} onClick={()=>patch({autofocus:!settings.autofocus})}><InstrumentIcon name="focus"/> Enfoque <strong>{settings.autofocus?'AF':'MF'}</strong></button><p className="sim-help">La cuadrícula no aparece en la fotografía.</p></>}
+            {menuPage==='system'&&<><button className="sim-menu-option" type="button" aria-pressed={settings.sound} onClick={()=>patch({sound:!settings.sound})}><InstrumentIcon name="sound"/> Sonido de disparo <strong>{settings.sound?'Sí':'No'}</strong></button><button className="sim-menu-option" type="button" onClick={()=>{setSettings({...defaultSettings});setDialTarget('aperture');notify('Ajustes restablecidos')}}><RotateCcw size={16}/> Restablecer ajustes</button><button className="sim-menu-option" type="button" onClick={()=>setScreenMode('playback')}><InstrumentIcon name="playback"/> Galería <strong>{photos.length}/12</strong></button></>}
             <button className="sim-menu-return" type="button" onClick={()=>setScreenMode('live')}>Volver al visor <ChevronRight size={15}/></button>
           </>:<>
             <div className="sim-section-title"><span>Fotografías de esta sesión</span><strong>{photos.length}/12</strong></div>

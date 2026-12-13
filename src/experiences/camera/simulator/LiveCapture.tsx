@@ -4,7 +4,7 @@ import { CanvasTexture, DepthTexture, HalfFloatType, MathUtils, Group, Quaternio
 import type { Texture } from 'three'
 import { CameraModel } from '../CameraModel'
 import type { PhysicalCameraActions } from '../CameraModel'
-import { drawFirmware } from './Firmware'
+import { drawFirmware, drawPlaybackControls } from './Firmware'
 import { drawGlyph } from './InstrumentIcons'
 import type { MenuPage } from './Firmware'
 import { World, animateWorld } from './World'
@@ -140,16 +140,18 @@ export function LiveCapture(props:Props){
   useEffect(()=>{
     const ctx=p.screenCanvas.getContext('2d');if(!ctx)return
     drawFirmware(ctx,p.w,p.h,menuKey.split('|'),props.powered,props.menuPage,props.menuSelection,props.screenMode==='playback')
+    if(props.screenMode==='playback'&&props.powered)drawPlaybackControls(ctx,p.w,p.h)
     p.screenTexture.needsUpdate=true
   },[p,props.powered,menuKey,props.menuPage,props.menuSelection,props.screenMode])
   useEffect(()=>{
     const ctx=p.hudCanvas.getContext('2d');if(!ctx)return
     ctx.clearRect(0,0,p.w,p.h)
+    if(props.screenMode==='playback'){drawPlaybackControls(ctx,p.w,p.h);p.hudTexture.needsUpdate=true;return}
     ctx.fillStyle='#101812bd';ctx.fillRect(0,0,p.w,59);ctx.fillRect(0,p.h-61,p.w,61)
     ctx.font='600 30px sans-serif';ctx.fillStyle='#ecf4e7';ctx.textBaseline='middle'
-    ctx.fillText(props.settings.mode+'  '+(props.settings.autofocus?'AF':'MF'),26,30)
+    drawGlyph(ctx,'system',24,10,38,'#c4ed9a');ctx.fillText(props.settings.mode+'  '+(props.settings.autofocus?'AF':'MF'),86,30)
     ctx.textAlign='center';ctx.fillText(props.settings.focal+' mm',p.w/2,30)
-    ctx.textAlign='right';ctx.fillText('3:2',p.w-82,30);drawGlyph(ctx,'battery',p.w-63,10,40,'#c4ed9a')
+    ctx.textAlign='right';ctx.fillText('3:2',p.w-185,30);drawGlyph(ctx,'playback',p.w-150,10,38,'#c4ed9a');drawGlyph(ctx,'battery',p.w-63,10,40,'#c4ed9a')
     ctx.textAlign='left';drawGlyph(ctx,'shutter',24,p.h-47,34,'#c4ed9a');ctx.fillText(shutterLabel(exposure.shutter)+'    F'+exposure.aperture+'    ISO '+props.settings.iso,69,p.h-30)
     ctx.textAlign='right';ctx.fillText(props.settings.whiteBalance+' K',p.w-26,p.h-30)
     ctx.textAlign='left';ctx.lineWidth=2
@@ -161,7 +163,7 @@ export function LiveCapture(props:Props){
     const x=(props.focusRequest?.x??0)/2+.5,y=.5-(props.focusRequest?.y??0)/2
     ctx.strokeRect(x*p.w-30,y*p.h-23,60,46)
     p.hudTexture.needsUpdate=true
-  },[p,props.settings.mode,props.settings.autofocus,props.settings.focal,props.settings.iso,props.settings.whiteBalance,props.settings.grid,props.focusRequest,exposure.aperture,exposure.shutter])
+  },[p,props.screenMode,props.settings.mode,props.settings.autofocus,props.settings.focal,props.settings.iso,props.settings.whiteBalance,props.settings.grid,props.focusRequest,exposure.aperture,exposure.shutter])
   useFrame((state,delta)=>{
     time.current+=Math.min(delta,.1)
     const {pose,settings,scenario,focusRequest}=props
@@ -248,7 +250,7 @@ export function LiveCapture(props:Props){
   const display=!props.powered?p.screenTexture:props.screenMode==='menu'?p.screenTexture:props.screenMode==='playback'?(reviewTexture??p.screenTexture):p.output.texture
   return <>
     {createPortal(<World id={props.scenario}/>,p.world)}
-    <group ref={body}><CameraModel progress={0} selected={null} screenTexture={display} screenOverlay={props.powered&&props.screenMode==='live'?p.hudTexture:undefined} actions={props.actions}
+    <group ref={body}><CameraModel progress={0} selected={null} screenTexture={display} screenOverlay={props.powered&&(props.screenMode==='live'||(props.screenMode==='playback'&&props.photo))?p.hudTexture:undefined} actions={props.actions}
       fNumber={exposure.aperture} lensLabel={lens.name} lensLength={settingsLensLength(props.settings.focal)}
       modeAngle={['M','A','S','P'].indexOf(props.settings.mode)*Math.PI/2} dialAngle={props.dialAngle} pressed={props.pressed} powered={props.powered}/></group>
   </>

@@ -44,3 +44,4 @@ describe('Simulador fotográfico',()=>{
     expect(b.shutter).toBeGreaterThan(a.shutter)
   })
 })
+

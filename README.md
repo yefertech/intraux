@@ -73,3 +73,11 @@ El cuerpo y el visor comparten una posición y orientación óptica. En la vista
 Se añadió Luna y estrellas, un cielo procedural envolvente, una luna con textura de cráteres ilustrativa y un zoom 70–200 mm f/4. Este escenario inicia con ajustes orientativos de poca luz y enfoque lejano. La representación celeste no es un mapa astronómico real ni una simulación calibrada de las magnitudes estelares. Se ampliaron las velocidades de obturación hasta 15 s (la exposición sigue siendo una simulación, no una espera física de 15 s). Los entornos usan superficies texturizadas, agua animada, relieves y detalles adicionales.
 
 El firmware utiliza los mismos iconos vectoriales que los controles gráficos. En MENU, el dial recorre las tres opciones de una página y continúa en la siguiente; OK modifica la opción resaltada. En la interfaz, los botones gráficos reemplazan todos los selectores nativos del modo Probar.
+
+### Recetas de escena y guía interactiva
+
+Ocho presets: paisaje dorado, costa luminosa, congelar movimiento, movimiento intencional, ciudad iluminada, retrato con fondo suave, paisaje de estrellas y detalle lunar. Al cambiar de escena se aplica su receta inicial; se puede elegir otra y pulsar Aplicar preset o modificar cualquier parámetro. La guía de diez pasos resalta los controles existentes, desplaza el panel cuando es necesario, explica cada decisión y permite aplicar el ajuste individual sin obligar a aceptarlo. Usa Motion y CSS, sin una dependencia adicional de Driver.js. Escape o Cerrar guía termina el recorrido.
+
+La pantalla posterior acepta toques mediante coordenadas UV: icono de sistema o reproducción en la vista en directo, pestañas y filas del menú, volver, confirmar, anterior y siguiente en reproducción, y enfoque al tocar la escena en AF. La vista Visor también admite los toques del menú. El firmware y los controles físicos comparten el mismo estado. En el menú, las filas de valores recorren sus opciones al tocarse; los controles laterales permiten seleccionar valores directamente.
+
+Los valores de las recetas están ajustados a los EV del entorno virtual, no a mediciones de una cámara real. La exposición de la Luna comparte el medidor aproximado del cielo, por lo que su receta no debe trasladarse literalmente a fotografía lunar real.

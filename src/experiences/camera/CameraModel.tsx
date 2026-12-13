@@ -201,19 +201,19 @@ function Battery() {
     {Array.from({length:3},(_,i)=><Block key={i} size={[0.10,0.025,0.10]} at={[-0.18+i*0.18,0.52,0]} color="#bd9e5d" radius={0.005}/>)}
   </>
 }
-function Display({texture,overlay,onClick}: {texture?:Texture;overlay?:Texture;onClick?:()=>void}) {
+function Display({texture,overlay,onClick}: {texture?:Texture;overlay?:Texture;onClick?:(u:number,v:number)=>void}) {
   return <>
     <Block size={[2.83,1.62,0.17]} color={rubber} radius={0.08}/>
     <Block size={[2.61,1.39,0.04]} at={[0,0,-0.1]} color="#151f24" radius={0.025}/>
     <Block size={[2.46,1.23,0.016]} at={[0,0,-0.127]} color="#141b1e" radius={0.02}/>
-    {texture&&<mesh position={[0,0,-0.14]} rotation={[0,Math.PI,0]} onClick={onClick?e=>{e.stopPropagation();onClick()}:undefined}><planeGeometry args={[1.845,1.23]}/><meshBasicMaterial map={texture} toneMapped={false}/></mesh>}
-    {overlay&&<mesh position={[0,0,-0.142]} rotation={[0,Math.PI,0]} onClick={onClick?e=>{e.stopPropagation();onClick()}:undefined}><planeGeometry args={[1.845,1.23]}/><meshBasicMaterial map={overlay} transparent depthWrite={false} toneMapped={false}/></mesh>}
+    {texture&&<mesh position={[0,0,-0.14]} rotation={[0,Math.PI,0]} onClick={onClick?e=>{e.stopPropagation();if(e.uv)onClick(e.uv.x,1-e.uv.y)}:undefined}><planeGeometry args={[1.845,1.23]}/><meshBasicMaterial map={texture} toneMapped={false}/></mesh>}
+    {overlay&&<mesh position={[0,0,-0.142]} rotation={[0,Math.PI,0]} onClick={onClick?e=>{e.stopPropagation();if(e.uv)onClick(e.uv.x,1-e.uv.y)}:undefined}><planeGeometry args={[1.845,1.23]}/><meshBasicMaterial map={overlay} transparent depthWrite={false} toneMapped={false}/></mesh>}
     <Marking text="INTRA" at={[0,-0.66,-0.143]} width={0.37} rotation={[0,Math.PI,0]}/>
   </>
 }
 export interface PhysicalCameraActions {
   shutter:()=>void; mode:()=>void; dial:()=>void; power:()=>void;
-  menu:()=>void; confirm:()=>void; playback:()=>void; display:()=>void; focus:()=>void; screen:()=>void;
+  menu:()=>void; confirm:()=>void; playback:()=>void; display:()=>void; focus:()=>void; screen:(u:number,v:number)=>void;
 }
 function RearButton({at,label,action}:{at:Vec3;label:string;action:()=>void}){
   return <group position={at} onClick={e=>{e.stopPropagation();action()}}>

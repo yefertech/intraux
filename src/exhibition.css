@@ -137,13 +137,13 @@
 
 /* Museum labels: typography on the surface, without a card frame. */
 .stage-visual{position:absolute;inset:0;isolation:isolate}
-.specimen-annotation{position:absolute;z-index:4;left:clamp(54px,5vw,82px);bottom:46px;width:min(280px,27%);pointer-events:none}
-.specimen-note{position:relative;isolation:isolate;color:#29342b;padding:0;border:0;box-shadow:none;background:none;overflow-wrap:anywhere}
-.specimen-note::before{content:"";position:absolute;inset:-18px -22px;z-index:-1;background:radial-gradient(ellipse at 35% 55%,#e8e9df 10%,#e5e7dded 48%,#e5e7dd00 77%);pointer-events:none}
+.specimen-annotation{position:absolute;z-index:4;left:clamp(54px,5vw,82px);bottom:46px;width:min(310px,30%);pointer-events:none}
+.specimen-note{position:relative;color:#29342b;padding:16px 18px 18px;border:0;border-radius:8px;box-shadow:none;background:#fff;overflow-wrap:anywhere;pointer-events:auto}
+
 .specimen-note-meta{display:flex;align-items:center;gap:9px;min-height:36px;font-size:11px;font-weight:500;color:#475846}
 .specimen-note-number{font-size:19px;font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .specimen-note-meta>span:nth-child(2){font-size:11px;letter-spacing:.055em;text-transform:uppercase}
-.specimen-note-meta button{margin-left:auto;display:grid;place-items:center;width:44px;height:44px;background:transparent;color:#445743;pointer-events:auto;opacity:.85}
+.specimen-note-meta button{margin-left:auto;display:grid;place-items:center;width:44px;height:44px;margin-right:-8px;margin-top:-8px;background:transparent;color:#445743;pointer-events:auto;opacity:.85}
 .specimen-note-meta button:hover{color:#18261b;opacity:1}
 .specimen-note>strong{display:block;font-weight:650;font-size:clamp(19px,1.7vw,25px);letter-spacing:-.035em;line-height:1.15;margin:0 0 7px}
 .specimen-note p{font-size:14px;line-height:1.5;color:#39473a;max-width:29ch}
@@ -163,9 +163,9 @@
   .gallery{grid-template-rows:auto auto auto}
   .gallery-stage{overflow:hidden}
   .stage-visual{position:relative;height:clamp(380px,52svh,560px)}
-  .specimen-annotation{position:relative;left:auto;bottom:auto;width:auto;padding:0 20px;background:#e5e6db}
-  .specimen-note{padding:5px 0 17px}
-  .specimen-note::before{display:none}
+  .specimen-annotation{position:relative;left:auto;bottom:auto;width:auto;padding:0 20px;background:#d4d5cc}
+  .specimen-annotation:not(:empty){padding-block:12px}.specimen-annotation:not(:has(.specimen-note)){padding:0}.specimen-note{padding:14px 16px 16px}
+  
   .specimen-note p{max-width:55ch}
   .index-entry{grid-template-columns:35px minmax(125px,30%) minmax(0,1fr) 24px;gap:13px;min-height:120px}
   .entry-type{display:none}
@@ -185,3 +185,21 @@
   .index-entry p{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.index-entry .entry-art img,.index-entry>svg{transition:none!important;transform:none!important}}
+
+/* The catalogue stays an editorial index; align artwork and title as one specimen. */
+.index-entry{grid-template-columns:48px clamp(190px,22vw,320px) minmax(0,1fr) auto 30px;gap:clamp(14px,2.1vw,30px)}
+.entry-art{background:#d9dbcd;border-radius:3px}
+.entry-copy{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.index-entry .entry-copy h3{font-size:clamp(22px,2.25vw,32px);line-height:1.15;margin:0;letter-spacing:-.035em}
+.index-entry .entry-copy p{margin:0;font-size:14px;line-height:1.5;max-width:42ch}
+.entry-category{font-size:11px;font-weight:500;color:#53664e;letter-spacing:.035em}
+@media(max-width:850px){
+  .index-entry{grid-template-columns:35px minmax(125px,30%) minmax(0,1fr) 24px;gap:13px}
+  .index-entry .entry-copy h3{font-size:clamp(19px,3.4vw,25px)}
+}
+@media(max-width:520px){
+  .index-entry{grid-template-columns:23px minmax(0,1fr) 22px;gap:10px}
+  .index-entry .entry-copy h3{font-size:22px}
+  .index-entry .entry-copy p{font-size:13px}
+  .specimen-note{border-radius:7px}
+}

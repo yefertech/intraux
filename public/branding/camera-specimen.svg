@@ -35,24 +35,25 @@
 <ellipse cx="331" cy="121" rx="13" ry="6" fill="#9ca9a4" stroke="#233131"/>
 <circle cx="101" cy="144" r="3.5" fill="#b4dc8f"/>
 <g fill="#a9b6ac" opacity=".7"><rect x="91" y="136" width="40" height="3" rx="1"/><rect x="91" y="143" width="23" height="2" rx="1"/></g>
-<!-- mount and lens barrel: shallow oblique perspective -->
-<g transform="translate(205 202) rotate(-12)">
-<ellipse rx="75" ry="72" fill="#131d1e" stroke="#86918c" stroke-width="4"/>
-<ellipse rx="66" ry="64" fill="url(#metal)" stroke="#1a2728" stroke-width="2"/>
-<path d="M0-64 64-64Q95-58 95 0T64 64H0Q26 44 26 0T0-64Z" fill="url(#barrel)" stroke="#252f30" stroke-width="1.5"/>
-<path d="M17-63H57V63H17Q40 44 40 0T17-63Z" fill="url(#rib)"/>
-<path d="M59-64h7V64h-7Z" fill="#9ba9a3" opacity=".8"/>
-<ellipse cx="70" rx="32" ry="64" fill="#354143" stroke="#87968f" stroke-width="2"/>
-<ellipse cx="76" rx="29" ry="57" fill="#101d21" stroke="#111c1d" stroke-width="5"/>
-<ellipse cx="77" rx="23" ry="48" fill="url(#glass)" stroke="#718d88" stroke-width="1.2"/>
-<ellipse cx="72" cy="-17" rx="10" ry="22" fill="#c7e0d5" opacity=".19" transform="rotate(12 72 -17)"/>
-<path d="M71-39Q92-13 83 24" fill="none" stroke="#96c2b5" stroke-width="2" opacity=".42"/>
-<ellipse cx="78" rx="15" ry="33" fill="none" stroke="#b0c5bc" stroke-opacity=".15"/>
+<!-- One continuous lens barrel: all circular cross-sections share the optical axis. -->
+<g transform="translate(201 201) rotate(-12)">
+  <ellipse rx="47" ry="69" fill="#252e2f" stroke="#7e8985" stroke-width="3"/>
+  <ellipse rx="43" ry="64" fill="#394244" stroke="#192425" stroke-width="2"/>
+  <path d="M0-63H74A42 63 0 0 1 74 63H0A42 63 0 0 1 0-63Z" fill="url(#barrel)" stroke="#253031" stroke-width="1.6"/>
+  <path d="M10-62H55A42 62 0 0 0 55 62H10A42 62 0 0 1 10-62Z" fill="#252e2f"/>
+  <path d="M12 -52H59" stroke="#66716e" stroke-width="1.5" opacity=".65"/><path d="M12 -42.6H59" stroke="#66716e" stroke-width="1.5" opacity=".65"/><path d="M12 -33.2H59" stroke="#66716e" stroke-width="1.5" opacity=".65"/><path d="M12 -23.799999999999997H59" stroke="#66716e" stroke-width="1.5" opacity=".65"/><path d="M12 -14.399999999999999H59" stroke="#66716e" stroke-width="1.5" opacity=".65"/><path d="M12 -5H59" stroke="#66716e" stroke-width="1.5" opacity=".65"/><path d="M12 4.400000000000006H59" stroke="#66716e" stroke-width="1.5" opacity=".65"/><path d="M12 13.799999999999997H59" stroke="#66716e" stroke-width="1.5" opacity=".65"/><path d="M12 23.200000000000003H59" stroke="#66716e" stroke-width="1.5" opacity=".65"/><path d="M12 32.60000000000001H59" stroke="#66716e" stroke-width="1.5" opacity=".65"/><path d="M12 42H59" stroke="#66716e" stroke-width="1.5" opacity=".65"/><path d="M12 51.400000000000006H59" stroke="#66716e" stroke-width="1.5" opacity=".65"/>
+  <path d="M60-62H69A42 62 0 0 1 69 62H60" fill="none" stroke="#9ba8a1" stroke-width="3"/>
+  <ellipse cx="74" rx="42" ry="63" fill="#273235" stroke="#7c8a84" stroke-width="2"/>
+  <ellipse cx="76" rx="35" ry="55" fill="#121d21" stroke="#111c1d" stroke-width="4"/>
+  <ellipse cx="78" rx="29" ry="47" fill="url(#glass)" stroke="#718d88" stroke-width="1.2"/>
+  <ellipse cx="78" rx="21" ry="35" fill="none" stroke="#b0c5bc" stroke-opacity=".22"/>
+  <ellipse cx="69" cy="-16" rx="9" ry="19" fill="#c7e0d5" opacity=".22" transform="rotate(12 69 -16)"/>
+  <path d="M74-39Q95-13 84 24" fill="none" stroke="#96c2b5" stroke-width="2" opacity=".48"/>
 </g>
 <g fill="#adb8ae" opacity=".65"><circle cx="147" cy="155" r="2"/><circle cx="147" cy="250" r="2"/><circle cx="266" cy="144" r="2"/></g>
 <!-- floating optical section -->
-<g transform="translate(410 184) rotate(-12)">
-<path d="M-38 0H154" stroke="#586f60" stroke-width="1.4" stroke-dasharray="5 5" opacity=".75"/>
+<g transform="translate(402 158.3) rotate(-12)">
+<path d="M-91 0H154" stroke="#586f60" stroke-width="1.4" stroke-dasharray="5 5" opacity=".75"/>
 <path d="M-8-58H4Q27-58 27 0T4 58H-8Z" fill="url(#metal)" stroke="#384b49" stroke-width="1.5"/>
 <ellipse cx="-8" rx="20" ry="58" fill="#283737" stroke="#8fa19a" stroke-width="2"/>
 <ellipse cx="-8" rx="13" ry="45" fill="#b6c9b2" stroke="#182729" stroke-width="2"/>

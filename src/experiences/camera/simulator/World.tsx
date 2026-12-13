@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { CanvasTexture, Color, Group, MathUtils, Mesh, ShaderMaterial, SRGBColorSpace } from 'three'
+import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, MathUtils, Mesh, ShaderMaterial, SRGBColorSpace } from 'three'
 import { Ground, SkyDome, Celestial, Water, Ridge, Rocks, StudioLights } from './EnvironmentDetails'
 import type { SceneId } from './photography'
 import { scenarios } from './photography'
@@ -11,13 +11,47 @@ function Sphere({p,r,color,emissive=false}: {p:[number,number,number];r:number;c
   return <mesh position={p}><sphereGeometry args={[r,24,16]}/><meshStandardMaterial color={color} emissive={emissive?color:'#000000'} emissiveIntensity={emissive?2:0}/></mesh>
 }
 function Tree({x,z,scale=1,palm=false}:{x:number;z:number;scale?:number;palm?:boolean}){
+  const leaf=useMemo(()=>{
+    const vertices:number[]=[],uv:number[]=[]
+    for(let j=0;j<12;j++){
+      const t=j/12,u=(j+1)/12
+      const pt=(v:number,side:number)=>[v*1.9,-.48*v*v+.20*Math.sin(v*Math.PI),side*.26*Math.sin(v*Math.PI)*(.8+.2*Math.cos(v*45))]
+      const a=pt(t,-1),b=pt(t,1),c=pt(u,-1),d=pt(u,1)
+      vertices.push(...a,...b,...c,...b,...d,...c);uv.push(t,0,t,1,u,0,t,1,u,1,u,0)
+    }
+    const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(vertices,3));g.setAttribute('uv',new Float32BufferAttribute(uv,2));g.computeVertexNormals();return g
+  },[])
+  useEffect(()=>()=>leaf.dispose(),[leaf])
   return <group position={[x,0,z]} scale={scale}>
-    <mesh position={[0,1.5,0]} rotation={[0,0,palm?-.12:0]}><cylinderGeometry args={[.12,.22,3,10]}/><meshStandardMaterial color={palm?'#937759':'#5c4937'}/></mesh>
-    {palm?Array.from({length:9},(_,i)=><group key={i} position={[.15,3,0]} rotation={[0,i*Math.PI*2/9,0]}><mesh position={[.85,-.15,0]} rotation={[0,0,-.25]} scale={[1.2,.13,.35]}><sphereGeometry args={[1,12,8]}/><meshStandardMaterial color={i%2?'#486f42':'#65834e'}/></mesh></group>):[0,1,2].map(i=><mesh key={i} position={[0,1.7+i*.7,0]}><coneGeometry args={[1.05-i*.22,1.6,9]}/><meshStandardMaterial color={['#36594a','#416957','#527963'][i]}/></mesh>)}
+    {Array.from({length:7},(_,i)=><mesh key={i} position={[palm?i*.025:0,.22+i*.44,0]} rotation={[0,0,palm?-.055:0]}><cylinderGeometry args={[.13-i*.006,.17-i*.006,.47,10]}/><meshStandardMaterial color={palm?(i%2?'#8a745a':'#ac9071'):(i%2?'#67503e':'#755d46')} roughness={.98}/></mesh>)}
+    {palm?<>
+      <mesh position={[.17,3.13,0]}><sphereGeometry args={[.23,12,8]}/><meshStandardMaterial color="#54633c"/></mesh>
+      {Array.from({length:12},(_,i)=><group key={i} position={[.17,3.05+(i%2)*.13,0]} rotation={[0,i*Math.PI*2/12,(i%3-1)*.14]}>
+        <mesh geometry={leaf}><meshStandardMaterial color={i%3===0?'#8a9c4e':i%2?'#567d42':'#3b633a'} roughness={.85} side={2}/></mesh>
+        <mesh position={[.85,-.06,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.013,.022,1.65,5]}/><meshStandardMaterial color="#94a666"/></mesh>
+      </group>)}
+      {[-.16,.12,.31].map((a,i)=><mesh key={a} position={[a,2.93,(i%2-.5)*.3]}><sphereGeometry args={[.12,10,8]}/><meshStandardMaterial color="#7a6545"/></mesh>)}
+    </>:<>
+      {[0,1,2,3].map(i=><mesh key={i} position={[0,1.45+i*.62,0]}><coneGeometry args={[1.20-i*.23,1.8-i*.14,12]}/><meshStandardMaterial color={['#345744','#3d644e','#4d7458','#628468'][i]} roughness={.95}/></mesh>)}
+      {Array.from({length:7},(_,i)=><mesh key={i} position={[Math.cos(i*2.4)*.62,1.65+(i%3)*.39,Math.sin(i*2.4)*.62]} rotation={[0,i,Math.cos(i)*.28]} scale={[.52,.8,.52]}><coneGeometry args={[1,1.7,8]}/><meshStandardMaterial color={i%2?'#416a50':'#526f4e'}/></mesh>)}
+    </>}
   </group>
 }
 function Boat({x,z,color}:{x:number;z:number;color:string}){
-  return <group position={[x,.14,z]}><mesh scale={[1.2,.25,.42]}><sphereGeometry args={[1,24,12]}/><meshStandardMaterial color={color}/></mesh><Box p={[0,.82,0]} size={[.045,1.65,.045]} color="#e6d9bb"/><mesh position={[.39,.85,0]} rotation={[0,0,-.5]}><coneGeometry args={[.55,1.42,3]}/><meshStandardMaterial color="#eee1c6" side={2}/></mesh></group>
+  const sail=useMemo(()=>{
+    const g=new BufferGeometry()
+    g.setAttribute('position',new Float32BufferAttribute([.04,.38,0,.04,1.8,0,.97,.38,.03],3))
+    g.computeVertexNormals();return g
+  },[])
+  useEffect(()=>()=>sail.dispose(),[sail])
+  return <group position={[x,.14,z]}>
+    <mesh scale={[1.2,.25,.42]}><sphereGeometry args={[1,32,16]}/><meshStandardMaterial color={color} roughness={.43}/></mesh>
+    <mesh position={[0,.12,0]} scale={[1.04,.12,.36]}><sphereGeometry args={[1,24,12]}/><meshStandardMaterial color="#d9c7a2" roughness={.8}/></mesh>
+    <Box p={[0,.93,0]} size={[.045,1.85,.045]} color="#e6d9bb"/>
+    <mesh geometry={sail}><meshStandardMaterial color="#eee1c6" roughness={.9} side={2}/></mesh>
+    <mesh geometry={sail} rotation={[0,Math.PI,0]} scale={[.59,.80,1]}><meshStandardMaterial color="#f1e8d5" roughness={.9} side={2}/></mesh>
+    <Box p={[.47,.38,0]} size={[.95,.027,.027]} color="#b49b76"/>
+  </group>
 }
 function Car({color}:{color:string}){
   return <><Box p={[0,.48,0]} size={[2.35,.62,1.12]} color={color} roughness={.28}/><Box p={[.05,.91,0]} size={[1.15,.36,1]} color="#344957" roughness={.2}/>{[-.73,.73].flatMap(x=>[-.57,.57].map(z=><mesh key={x+':'+z} position={[x,.27,z]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.27,.27,.19,20]}/><meshStandardMaterial color="#1a2022"/></mesh>))}{[-.38,.38].map(z=><mesh key={z} position={[1.19,.52,z]}><boxGeometry args={[.05,.14,.22]}/><meshStandardMaterial color="#fff4c3" emissive="#fff4c3" emissiveIntensity={1.5}/></mesh>)}</>

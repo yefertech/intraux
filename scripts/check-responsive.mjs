@@ -96,6 +96,7 @@ try {
     await page.getByLabel('Distancia focal',{exact:true}).fill('70')
     await page.getByRole('button',{name:'ISO',exact:true}).click()
     await page.getByRole('button',{name:'ISO 400',exact:true}).click()
+    await page.getByRole('button',{name:'P · Programa automático',exact:true}).click()
     await page.getByRole('button',{name:'Disparar fotografía'}).click()
     await page.waitForFunction(()=>document.querySelector('.sim-shutter')?.textContent?.includes('Disparar'),null,{timeout:60000})
     await page.getByRole('button',{name:'Galería',exact:true}).click()
@@ -109,6 +110,35 @@ try {
       return {width:img.naturalWidth,height:img.naturalHeight,colors:colors.size}
     })
     assert.ok(imageStats.width===960&&imageStats.height===640&&imageStats.colors>8,JSON.stringify(imageStats))
+    if(width===1440){
+      const beforeImage=await page.locator('.sim-review').getAttribute('src')
+      await page.getByRole('button',{name:'Captura',exact:true}).click()
+      await page.getByRole('button',{name:'Cámara',exact:true}).click()
+      const bounds=await page.locator('.sim-canvas').boundingBox()
+      assert.ok(bounds)
+      const heading=await page.locator('.sim-position').getAttribute('data-heading')
+      await page.mouse.move(bounds.x+bounds.width*.48,bounds.y+bounds.height*.43)
+      await page.mouse.down()
+      await page.mouse.move(bounds.x+bounds.width*.48+160,bounds.y+bounds.height*.43+20,{steps:10})
+      await page.mouse.up()
+      assert.notEqual(await page.locator('.sim-position').getAttribute('data-heading'),heading)
+      await page.getByRole('button',{name:'Avanzar',exact:true}).click()
+      await page.getByRole('button',{name:'Disparar fotografía'}).click()
+      await page.waitForFunction(()=>document.querySelector('.sim-shutter')?.textContent?.includes('Disparar'),null,{timeout:60000})
+      await page.getByRole('button',{name:'Galería',exact:true}).click()
+      await page.locator('.sim-review').waitFor({state:'visible'})
+      assert.equal(await page.locator('.sim-filmstrip button').count(),2)
+      const difference=await page.locator('.sim-review').evaluate(async (img,previous)=>{
+        const old=new Image();old.src=previous;await Promise.all([old.decode(),img.decode()])
+        const c=document.createElement('canvas');c.width=24;c.height=16
+        const ctx=c.getContext('2d')
+        ctx.drawImage(old,0,0,24,16);const a=ctx.getImageData(0,0,24,16).data
+        ctx.clearRect(0,0,24,16);ctx.drawImage(img,0,0,24,16);const b=ctx.getImageData(0,0,24,16).data
+        let sum=0;for(let i=0;i<a.length;i+=4)for(let k=0;k<3;k++)sum+=Math.abs(a[i+k]-b[i+k])
+        return sum/(24*16*3)
+      },beforeImage)
+      assert.ok(difference>2,'La fotografía no cambió después de orientar y desplazar la cámara: '+difference)
+    }
     await page.getByRole('button',{name:'Menú',exact:true}).click()
     await page.getByRole('button',{name:'Temporizador',exact:true}).click()
     await page.getByRole('button',{name:'2 segundos',exact:true}).click()

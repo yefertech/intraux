@@ -148,7 +148,7 @@
 .specimen-note>strong{display:block;font-weight:650;font-size:clamp(19px,1.7vw,25px);letter-spacing:-.035em;line-height:1.15;margin:0 0 7px}
 .specimen-note p{font-size:14px;line-height:1.5;color:#39473a;max-width:29ch}
 .gallery-stage:has(.specimen-note) .stage-hint{opacity:.75}
-/* The catalogue image is an original dimensional vector illustration, not another WebGL canvas. */
+/* Miniatura del modelo real, con respaldo vectorial sin WebGL. */
 .index-entry{grid-template-columns:55px clamp(175px,22vw,310px) minmax(0,1fr) auto 30px;min-height:156px;gap:clamp(12px,2vw,28px);padding:12px 0;background:transparent}
 .index-entry:hover{background:transparent}
 .entry-art{aspect-ratio:16/9;position:relative;overflow:hidden;display:grid;place-items:center;min-width:0;background:#d9dbcd}
@@ -203,3 +203,9 @@
   .index-entry .entry-copy p{font-size:13px}
   .specimen-note{border-radius:7px}
 }
+
+/* La miniatura tiene su propio encuadre, sin alterar la escena principal. */
+.entry-art{background:radial-gradient(ellipse at 50% 42%,#eff0e8 0%,#d6dacc 76%);isolation:isolate}
+.index-entry .entry-art img{object-fit:contain;transform-origin:50% 50%}
+.index-entry:hover .entry-art img,.index-entry:focus-visible .entry-art img{transform:scale(1.045)}
+@media(prefers-reduced-motion:reduce){.index-entry:hover .entry-art img,.index-entry:focus-visible .entry-art img{transform:none!important}}

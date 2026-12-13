@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ArrowUpRight, ArrowRight, Pause, Play, RotateCcw, X } from 'lucide-react'
 import { Scene } from './engine/rendering/Scene'
 import { CameraModel } from './experiences/camera/CameraModel'
+import { CatalogueSnapshot } from './experiences/camera/CatalogueSnapshot'
 import { CameraLab } from './experiences/camera/CameraLab'
 import { cameraParts } from './experiences/camera/manifest'
 import './exhibition.css'
@@ -25,6 +26,7 @@ function Home() {
   const [turn,setTurn]=useState(false)
   const [reset,setReset]=useState(0)
   const [selected,setSelected]=useState<string|null>(null)
+  const [catalogueImage,setCatalogueImage]=useState<string|null>(null)
   const detail=cameraParts.find(part=>part.id===selected)
   const exploded=spread>0
   return <main className="exhibition">
@@ -49,6 +51,7 @@ function Home() {
         <div className="stage-model">
           <Scene presentation progress={spread} autoRotate={turn&&!reduced} resetKey={reset} onMiss={()=>setSelected(null)}>
             <CameraModel progress={spread} selected={selected} onSelect={setSelected}/>
+            <CatalogueSnapshot enabled={!catalogueImage && spread===0 && !selected} onCapture={setCatalogueImage}/>
           </Scene>
         </div>
         <div className="stage-state"><span className="status-led"/><AnimatePresence mode="wait"><motion.span key={exploded?'inside':'outside'} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} exit={reduced?undefined:{opacity:0}}>{exploded?'Vista de despiece':'Vista exterior'}</motion.span></AnimatePresence></div>
@@ -79,7 +82,7 @@ function Home() {
       <div className="collection-heading"><h2>Archivo de objetos<span>.</span></h2><span>Vol. 01 / Colección abierta</span></div>
       <Link className="index-entry" to="/experience/camera">
         <span className="entry-number">01</span>
-        <div className="entry-art" aria-hidden="true"><img src="/branding/camera-specimen.svg" alt="" width="640" height="360" loading="lazy" decoding="async"/></div>
+        <div className="entry-art" aria-hidden="true"><img src={catalogueImage ?? "/branding/camera-specimen.svg"} data-preview={catalogueImage ? "render" : "fallback"} alt="" width="640" height="360" loading="lazy" decoding="async"/></div>
         <div className="entry-copy"><span className="entry-category">Óptica y tecnología</span><h3>Cámara fotográfica</h3><p>Explora una cámara digital sin espejo y descubre cómo convierte la luz en imágenes.</p></div>
         <span className="entry-type">{cameraParts.length} componentes<br/>3 modos de estudio</span><ArrowRight size={27}/>
       </Link>

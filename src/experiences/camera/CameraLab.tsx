@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ArrowLeft, Aperture, Box, Layers, RotateCcw, Focus, Orbit, X, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react'
+import { ArrowLeft, Aperture, Box, Layers, RotateCcw, Focus, Orbit, X, ChevronLeft, ChevronRight, ArrowUpRight, Camera } from 'lucide-react'
 import { Scene } from '../../engine/rendering/Scene'
 import { CameraModel } from './CameraModel'
 import { cameraParts } from './manifest'
 import { apertureValues, relativeLight } from './optics'
 import { partLessons, lightPath } from './learning'
 import './workbench.css'
+import { CameraSimulator } from './simulator/CameraSimulator'
 
 type Mode = 'explore' | 'anatomy' | 'optics'
 type LessonTab = 'function' | 'mechanism' | 'practice'
@@ -21,6 +22,7 @@ const modeGuides: Record<Mode, string> = {
 export function CameraLab({brand}: {brand: ReactNode}) {
   const reduced = useReducedMotion()
   const [mode,setMode] = useState<Mode>('explore')
+  const [trying,setTrying]=useState(false)
   const [progress,setProgress] = useState(0)
   const [selected,setSelected] = useState<string|null>(null)
   const [isolated,setIsolated] = useState(false)
@@ -60,6 +62,7 @@ export function CameraLab({brand}: {brand: ReactNode}) {
     setResetKey(key=>key+1)
   }
   const light=relativeLight(fNumber)
+  if(trying)return <CameraSimulator brand={brand} onExit={next=>{changeMode(next);setTrying(false)}}/>
   return <main className="lab lab-workbench">
     <header className="lab-nav">{brand}<div className="lab-title"><span>EXPERIENCIA 001</span><strong>La cámara fotográfica</strong></div><Link to="/" className="back-link" aria-label="Volver al catálogo"><ArrowLeft size={17}/> <span>Catálogo</span></Link></header>
     <div className="lab-grid">
@@ -109,6 +112,7 @@ export function CameraLab({brand}: {brand: ReactNode}) {
     <section className="lab-controls" aria-label="Controles del laboratorio">
       <div className="mode-switch">
         {([{id:'explore',name:'Explorar',Icon:Box},{id:'anatomy',name:'Desensamblar',Icon:Layers},{id:'optics',name:'Óptica',Icon:Aperture}] as const).map(({id,name,Icon})=><button key={id} type="button" title={modeGuides[id]} aria-pressed={mode===id} onClick={()=>changeMode(id)}><Icon size={20}/><span>{name}</span></button>)}
+        <button type="button" className="sim-mode-entry" aria-pressed={false} title="Usa la cámara en escenarios 3D y toma fotografías" onClick={()=>setTrying(true)}><Camera size={20}/><span>Probar</span></button>
       </div>
       <div className="assembly-control"><label htmlFor="assembly">Desensamblaje <strong>{Math.round(progress*100)}%</strong></label><input id="assembly" type="range" min={0} max={100} value={Math.round(progress*100)} onChange={e=>{const value=Number(e.target.value)/100;setProgress(value);setIsolated(false);if(mode==='explore'&&value>0)setMode('anatomy')}}/><div><span>Ensamblado</span><span>Separado</span></div></div>
     </section>

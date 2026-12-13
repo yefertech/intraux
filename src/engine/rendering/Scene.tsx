@@ -36,10 +36,12 @@ interface Props {
   progress?: number
   isolated?: boolean
   presentation?: boolean
+  rearView?: boolean
+  controlsEnabled?: boolean
 }
-export function Scene({children,autoRotate=false,resetKey=0,onMiss,progress=0,isolated=false,presentation=false}: Props) {
+export function Scene({children,autoRotate=false,resetKey=0,onMiss,progress=0,isolated=false,presentation=false,rearView=false,controlsEnabled=true}: Props) {
   return <SceneBoundary>
-    <Canvas key={resetKey} dpr={[1,1.75]} camera={{position:[4.6,2.2,7.9],fov:25,near:0.05,far:80}}
+    <Canvas key={resetKey} dpr={[1,1.75]} camera={{position:rearView?[-3.8,2.1,-8.2]:[4.6,2.2,7.9],fov:25,near:0.05,far:80}}
       gl={{antialias:true,alpha:true}} onPointerMissed={onMiss}
       fallback={<div className="scene-error">Este navegador no admite WebGL.</div>}>
       <Framing progress={progress} isolated={isolated} presentation={presentation}/>
@@ -56,9 +58,9 @@ export function Scene({children,autoRotate=false,resetKey=0,onMiss,progress=0,is
           <Lightformer form="rect" intensity={1.4} color="#f4eee0" scale={[3,4,1]} position={[1,0,5]}/>
         </Environment>
         {children}
-        {!isolated&&<ContactShadows position={[0,-1.28,0]} opacity={presentation?0.32:0.2} scale={13} blur={2.8} far={5} resolution={256}/>}
+        {!isolated&&!rearView&&progress===0&&<ContactShadows frames={1} position={[0,-1.28,0]} opacity={presentation?0.32:0.2} scale={13} blur={2.8} far={5} resolution={256}/>}
       </Suspense>
-      <OrbitControls makeDefault enableDamping dampingFactor={0.09} minDistance={2.7} maxDistance={25} target={[0,0.12,0.3]}
+      <OrbitControls enabled={controlsEnabled} makeDefault enableDamping dampingFactor={0.09} minDistance={2.7} maxDistance={25} target={[0,0.12,0.3]}
         autoRotate={autoRotate} autoRotateSpeed={0.7} enablePan={!presentation}/>
     </Canvas>
   </SceneBoundary>

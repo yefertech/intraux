@@ -51,3 +51,15 @@ La miniatura del catálogo se obtiene del modelo 3D ensamblado con una cámara o
 ## Mesa de estudio y cuaderno de campo
 
 En escritorio (desde 851 px), el laboratorio se ajusta a la altura dinámica del navegador: visor, bandeja de once piezas y controles quedan en la misma pantalla. El cuaderno tiene desplazamiento interno para conservar la lectura a alturas reducidas. En móvil se conserva la distribución vertical. Cada pieza contiene función, mecanismo, ejemplo práctico, sugerencia de observación y vínculos a piezas relacionadas; se distingue lo que ya simula el modelo de lo que se explica como concepto.
+
+## Modo Probar: cámara M–01 operativa
+
+Cinco escenarios 3D procedurales (atardecer, playa, ciudad diurna/nocturna y estudio) con iluminación propia, elementos a distintas distancias y objetos móviles. Usa el visor o gira el cuerpo de la cámara; la pantalla posterior recibe una textura del mismo render en directo. No se usan imágenes de fondo como sustituto de la escena.
+
+- Visor: arrastra para orientar, toca para seleccionar el enfoque automático, WASD o botones de desplazamiento, rueda para acercarte físicamente. Flechas para orientar y espacio para disparar (fuera de controles de formulario).
+- Objetivos: 24 mm f/2.8, 35 mm f/1.4, 85 mm f/1.8 y zoom 24–70 mm f/2.8. Cambian el campo visual y la longitud ilustrativa del barril.
+- Exposición: M/A/S/P, apertura, velocidad, ISO, compensación en modos automáticos, balance de blancos, enfoque AF/MF y exposímetro.
+- Cuerpo: dial de modo, dial configurable, interruptor, disparador, MENU, OK, PLAY, DISP y pantalla clicable. El dial y OK permiten recorrer/accionar páginas básicas del menú. Los controles equivalentes están disponibles también en la interfaz.
+- Menú: temporizador, rejilla, sonido, función del dial y restablecimiento. Captura PNG de 960×640 a partir del render, galería de hasta 12 imágenes en memoria y descarga individual. Las fotografías y ajustes permanecen al cambiar de modo durante la sesión; las fotografías se pierden al recargar la página.
+
+El motor usa un único contexto WebGL, una escena de entorno separada y render targets. El desenfoque por distancia se aproxima con el búfer de profundidad y el círculo de confusión; el movimiento se estima mediante tres muestras temporales cuando corresponde. El ruido, exposición y balance de blancos son aproximaciones didácticas, no una reproducción calibrada del sensor ni un trazado físico completo de lentes. Los escenarios son estilizados, no panoramas fotográficos. El sonido de disparo es sintetizado. El cuerpo no emula el firmware de ningún fabricante, no implementa vídeo, RAW ni todos los mecanismos físicos de una cámara comercial.

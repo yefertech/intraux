@@ -84,7 +84,7 @@ function Home() {
         <span className="entry-number">01</span>
         <div className="entry-art" aria-hidden="true"><img src={catalogueImage ?? "/branding/camera-specimen.svg"} data-preview={catalogueImage ? "render" : "fallback"} alt="" width="640" height="360" loading="lazy" decoding="async"/></div>
         <div className="entry-copy"><span className="entry-category">Óptica y tecnología</span><h3>Cámara fotográfica</h3><p>Explora una cámara digital sin espejo y descubre cómo convierte la luz en imágenes.</p></div>
-        <span className="entry-type">{cameraParts.length} componentes<br/>3 modos de estudio</span><ArrowRight size={27}/>
+        <span className="entry-type">{cameraParts.length} componentes<br/>4 modos de estudio</span><ArrowRight size={27}/>
       </Link>
       <div className="collection-note"><Registration/><p>Un archivo en construcción. Cada objeto es una invitación a investigar su interior.</p></div>
     </section>

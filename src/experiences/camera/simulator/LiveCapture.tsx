@@ -5,7 +5,7 @@ import type { Texture } from 'three'
 import { CameraModel } from '../CameraModel'
 import type { PhysicalCameraActions } from '../CameraModel'
 import { World, animateWorld } from './World'
-import { lenses, resolveExposure, scenarios, verticalFov } from './photography'
+import { lenses, resolveExposure, scenarios, shutterLabel, verticalFov } from './photography'
 import type { SceneId, Settings } from './photography'
 
 export interface Pose {x:number;y:number;z:number;yaw:number;pitch:number}
@@ -89,7 +89,9 @@ function createPipeline(floatTargets:boolean){
   displayScene.add(displayQuad)
   const screenCanvas=document.createElement('canvas');screenCanvas.width=w;screenCanvas.height=h
   const screenTexture=new CanvasTexture(screenCanvas);screenTexture.colorSpace=SRGBColorSpace
-  return {w,h,raw,before,after,output,world,camera,quad,shader,post,ortho,displayScene,displayMaterial,displayQuad,screenCanvas,screenTexture}
+  const hudCanvas=document.createElement('canvas');hudCanvas.width=w;hudCanvas.height=h
+  const hudTexture=new CanvasTexture(hudCanvas);hudTexture.colorSpace=SRGBColorSpace
+  return {w,h,raw,before,after,output,world,camera,quad,shader,post,ortho,displayScene,displayMaterial,displayQuad,screenCanvas,screenTexture,hudCanvas,hudTexture}
 }
 function pngFromPixels(pixels:Uint8Array,w:number,h:number){
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
@@ -118,7 +120,7 @@ export function LiveCapture(props:Props){
   const sceneInfo=scenarios.find(s=>s.id===props.scenario)??scenarios[0]
   const lens=lenses.find(l=>l.id===props.settings.lens)??lenses[1]
   const exposure=resolveExposure(props.settings,sceneInfo.ev)
-  useEffect(()=>()=>{p.raw.dispose();p.before.dispose();p.after.dispose();p.output.dispose();p.quad.dispose();p.shader.dispose();p.displayMaterial.dispose();p.screenTexture.dispose()},[p])
+  useEffect(()=>()=>{p.raw.dispose();p.before.dispose();p.after.dispose();p.output.dispose();p.quad.dispose();p.shader.dispose();p.displayMaterial.dispose();p.screenTexture.dispose();p.hudTexture.dispose()},[p])
   useEffect(()=>{
     if(!props.photo)return
     let active=true
@@ -137,6 +139,26 @@ export function LiveCapture(props:Props){
     }
     p.screenTexture.needsUpdate=true
   },[p,props.powered,menuKey])
+  useEffect(()=>{
+    const ctx=p.hudCanvas.getContext('2d');if(!ctx)return
+    ctx.clearRect(0,0,p.w,p.h)
+    ctx.fillStyle='#101812bd';ctx.fillRect(0,0,p.w,59);ctx.fillRect(0,p.h-61,p.w,61)
+    ctx.font='600 30px sans-serif';ctx.fillStyle='#ecf4e7';ctx.textBaseline='middle'
+    ctx.fillText(props.settings.mode+'  '+(props.settings.autofocus?'AF':'MF'),26,30)
+    ctx.textAlign='center';ctx.fillText(props.settings.focal+' mm',p.w/2,30)
+    ctx.textAlign='right';ctx.fillText('3:2',p.w-26,30)
+    ctx.textAlign='left';ctx.fillText(shutterLabel(exposure.shutter)+'    F'+exposure.aperture+'    ISO '+props.settings.iso,26,p.h-30)
+    ctx.textAlign='right';ctx.fillText(props.settings.whiteBalance+' K',p.w-26,p.h-30)
+    ctx.textAlign='left';ctx.lineWidth=2
+    if(props.settings.grid){
+      ctx.strokeStyle='#ffffff66'
+      for(const f of [1/3,2/3]){ctx.beginPath();ctx.moveTo(p.w*f,59);ctx.lineTo(p.w*f,p.h-61);ctx.stroke();ctx.beginPath();ctx.moveTo(0,p.h*f);ctx.lineTo(p.w,p.h*f);ctx.stroke()}
+    }
+    ctx.strokeStyle='#c4ed9a';ctx.lineWidth=3
+    const x=(props.focusRequest?.x??0)/2+.5,y=.5-(props.focusRequest?.y??0)/2
+    ctx.strokeRect(x*p.w-30,y*p.h-23,60,46)
+    p.hudTexture.needsUpdate=true
+  },[p,props.settings.mode,props.settings.autofocus,props.settings.focal,props.settings.iso,props.settings.whiteBalance,props.settings.grid,props.focusRequest,exposure.aperture,exposure.shutter])
   useFrame((state,delta)=>{
     time.current+=Math.min(delta,.1)
     const {pose,settings,scenario,focusRequest}=props
@@ -194,7 +216,7 @@ export function LiveCapture(props:Props){
   const display=!props.powered?p.screenTexture:props.screenMode==='menu'?p.screenTexture:props.screenMode==='playback'?(reviewTexture??p.screenTexture):p.output.texture
   return <>
     {createPortal(<World id={props.scenario}/>,p.world)}
-    <CameraModel progress={0} selected={null} screenTexture={display} actions={props.actions}
+    <CameraModel progress={0} selected={null} screenTexture={display} screenOverlay={props.powered&&props.screenMode==='live'?p.hudTexture:undefined} actions={props.actions}
       fNumber={exposure.aperture} lensLabel={lens.name} lensLength={settingsLensLength(props.settings.focal)}
       modeAngle={['M','A','S','P'].indexOf(props.settings.mode)*Math.PI/2} dialAngle={props.dialAngle} pressed={props.pressed} powered={props.powered}/>
   </>

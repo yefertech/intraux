@@ -185,7 +185,7 @@ export function CameraSimulator({brand,onExit}:{brand:ReactNode;onExit:(mode:Stu
     }
     drag.current=null
   }
-  const menuText=screenMode==='menu'?['MENÚ · '+({capture:'Captura',display:'Pantalla',system:'Sistema'}[menuPage]),'Modo '+settings.mode+'  /  ISO '+settings.iso,'Rejilla '+(settings.grid?'Sí':'No')+'  /  Sonido '+(settings.sound?'Sí':'No'),'Temporizador '+settings.timer+' s','Usa el dial y el botón OK']:screenMode==='playback'?['REPRODUCCIÓN',photos.length?photos.length+' fotografías':'Sin fotografías','Pulsa MENU o PLAY para volver']:['VISTA EN DIRECTO']
+  const menuText=screenMode==='menu'?['MENÚ · '+({capture:'Captura',display:'Pantalla',system:'Sistema'}[menuPage]),...(menuPage==='capture'?['Modo: '+settings.mode+' · '+modeNames[settings.mode],'Temporizador: '+settings.timer+' s','Dial: '+({aperture:'Apertura',shutter:'Velocidad',iso:'ISO'}[dialTarget])]:menuPage==='display'?['Rejilla: '+(settings.grid?'Activada':'Desactivada'),'Formato: 3:2','Vista en directo']:['Sonido: '+(settings.sound?'Activado':'Desactivado'),'Cámara M–01','Memoria de sesión: '+photos.length+'/12']),'DIAL: cambiar página  ·  OK: seleccionar']:screenMode==='playback'?['REPRODUCCIÓN',photos.length?photos.length+' fotografías':'Sin fotografías','Pulsa MENU o PLAY para volver']:['VISTA EN DIRECTO']
   const meter=clamp(exposure.meter,-3,3)
   const live=powered&&screenMode==='live'
   return <main className="lab lab-workbench sim-lab">

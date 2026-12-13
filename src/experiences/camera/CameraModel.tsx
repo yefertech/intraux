@@ -35,7 +35,7 @@ function Tube({ radius, length, at = [0,0,0], color = dark }: {
     <meshStandardMaterial color={color} metalness={0.45} roughness={0.34} side={DoubleSide} />
   </mesh>
 }
-function Dial({ at, radius = 0.27, angle=0, onTurn }: { at: Vec3; radius?: number; angle?:number; onTurn?:()=>void }) {
+function Dial({ at, radius = 0.27, angle=0, onTurn, modeLabels=false }: { at: Vec3; radius?: number; angle?:number; onTurn?:()=>void; modeLabels?:boolean }) {
   return <group position={at} rotation={[0,angle,0]} onClick={onTurn?e=>{e.stopPropagation();onTurn()}:undefined}>
     <mesh><cylinderGeometry args={[radius,radius,0.14,48]} /><meshStandardMaterial color={rubber} metalness={0.35} roughness={0.52}/></mesh>
     {Array.from({length:24}, (_, i) => {
@@ -44,7 +44,8 @@ function Dial({ at, radius = 0.27, angle=0, onTurn }: { at: Vec3; radius?: numbe
         <boxGeometry args={[0.025,0.12,0.028]}/><meshStandardMaterial color="#424a49" roughness={0.6}/>
       </mesh>
     })}
-    <Block size={[0.045,0.012,0.11]} at={[0,0.078,-radius*0.56]} color="#d5ded4" radius={0.003}/>
+    <Block size={[0.045,0.012,0.08]} at={[0,0.078,-radius*0.77]} color="#d5ded4" radius={0.003}/>
+    {modeLabels&&['M','A','S','P'].map((mode,i)=><Marking key={mode} text={mode} at={[Math.sin(i*Math.PI/2)*radius*.51,.083,-Math.cos(i*Math.PI/2)*radius*.51]} width={.22} rotation={[-Math.PI/2,0,i*Math.PI/2]}/>)}
   </group>
 }
 function Marking({text,at,width=0.75,color='#e2e1d8',rotation=[0,0,0]}: {text:string;at:Vec3;width?:number;color?:string;rotation?:Vec3}) {
@@ -200,12 +201,13 @@ function Battery() {
     {Array.from({length:3},(_,i)=><Block key={i} size={[0.10,0.025,0.10]} at={[-0.18+i*0.18,0.52,0]} color="#bd9e5d" radius={0.005}/>)}
   </>
 }
-function Display({texture,onClick}: {texture?:Texture;onClick?:()=>void}) {
+function Display({texture,overlay,onClick}: {texture?:Texture;overlay?:Texture;onClick?:()=>void}) {
   return <>
     <Block size={[2.83,1.62,0.17]} color={rubber} radius={0.08}/>
     <Block size={[2.61,1.39,0.04]} at={[0,0,-0.1]} color="#151f24" radius={0.025}/>
     <Block size={[2.46,1.23,0.016]} at={[0,0,-0.127]} color="#141b1e" radius={0.02}/>
     {texture&&<mesh position={[0,0,-0.14]} rotation={[0,Math.PI,0]} onClick={onClick?e=>{e.stopPropagation();onClick()}:undefined}><planeGeometry args={[1.845,1.23]}/><meshBasicMaterial map={texture} toneMapped={false}/></mesh>}
+    {overlay&&<mesh position={[0,0,-0.142]} rotation={[0,Math.PI,0]} onClick={onClick?e=>{e.stopPropagation();onClick()}:undefined}><planeGeometry args={[1.845,1.23]}/><meshBasicMaterial map={overlay} transparent depthWrite={false} toneMapped={false}/></mesh>}
     <Marking text="INTRA" at={[0,-0.66,-0.143]} width={0.37} rotation={[0,Math.PI,0]}/>
   </>
 }
@@ -221,7 +223,7 @@ function RearButton({at,label,action}:{at:Vec3;label:string;action:()=>void}){
 }
 function Controls({actions,modeAngle=0,dialAngle=0,pressed=false,powered=true}: {actions?:PhysicalCameraActions;modeAngle?:number;dialAngle?:number;pressed?:boolean;powered?:boolean}) {
   return <>
-    <Dial at={[-1.13,0.03,0]} radius={0.3} angle={modeAngle} onTurn={actions?.mode}/>
+    <Dial at={[-1.13,0.03,0]} radius={0.3} angle={modeAngle} onTurn={actions?.mode} modeLabels={!!actions}/>
     <Dial at={[1.28,0.03,-0.12]} radius={0.29} angle={dialAngle} onTurn={actions?.dial}/>
     <mesh position={[1.52,pressed?.035:.07,.42]} onClick={actions?e=>{e.stopPropagation();actions.shutter()}:undefined}><cylinderGeometry args={[.16,.16,.09,32]}/><meshStandardMaterial color="#a1abaa" metalness={.7} roughness={.3}/></mesh>
     <group onClick={actions?e=>{e.stopPropagation();actions.power()}:undefined}>
@@ -237,6 +239,7 @@ export interface CameraModelProps {
   fNumber?: number
   onSelect?: (id: string) => void
   screenTexture?: Texture
+  screenOverlay?: Texture
   actions?: PhysicalCameraActions
   lensLabel?: string
   lensLength?: number
@@ -245,10 +248,10 @@ export interface CameraModelProps {
   pressed?: boolean
   powered?: boolean
 }
-export function CameraModel({progress,selected,isolated=false,fNumber=2.8,onSelect,screenTexture,actions,lensLabel,lensLength=1,modeAngle,dialAngle,pressed,powered}: CameraModelProps) {
+export function CameraModel({progress,selected,isolated=false,fNumber=2.8,onSelect,screenTexture,screenOverlay,actions,lensLabel,lensLength=1,modeAngle,dialAngle,pressed,powered}: CameraModelProps) {
   const models: Record<string, ReactNode> = {
     body:<Body actions={actions}/>, board:<Board/>, sensor:<Sensor/>, shutter:<Shutter opened={pressed}/>, mount:<Mount/>, barrel:<group scale={[1,1,lensLength]}><Barrel label={lensLabel} onFocus={actions?.focus}/></group>,
-    aperture:<Aperture fNumber={fNumber}/>, glass:<Glass label={lensLabel?.split(' f/')[0]}/>, battery:<Battery/>, display:<Display texture={screenTexture} onClick={actions?.screen}/>, controls:<Controls actions={actions} modeAngle={modeAngle} dialAngle={dialAngle} pressed={pressed} powered={powered}/>,
+    aperture:<Aperture fNumber={fNumber}/>, glass:<Glass label={lensLabel?.split(' f/')[0]}/>, battery:<Battery/>, display:<Display texture={screenTexture} overlay={screenOverlay} onClick={actions?.screen}/>, controls:<Controls actions={actions} modeAngle={modeAngle} dialAngle={dialAngle} pressed={pressed} powered={powered}/>,
   }
   return <group position={[0,0,-0.65]}>
     {cameraParts.filter(part=>!isolated || !selected || part.id===selected).map(part=><AssemblyPart key={part.id}
